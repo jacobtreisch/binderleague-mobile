@@ -14,6 +14,29 @@ export type AuthResponse = {
 export type Rating = { key: string; label: string; value: number };
 export type Images = { cropped: string | null; original: string | null; back: string | null; corners: number[] | null };
 
+export type Tier = 'common' | 'rare' | 'epic' | 'legendary';
+export type TraitBoost = { trait: 'rookie' | 'auto' | 'patch' | 'numbered' | 'grade'; label: string; value: number };
+
+/** What makes a card special. The same shape on binder cards and draft pool cards. */
+export type CardTraits = {
+  isRookie: boolean;
+  isAutograph: boolean;
+  isPatch: boolean;
+  serialNumber: number | null;
+  printRun: number | null;
+  parallel: string | null;
+  gradingCompany: string | null;
+  grade: number | null;
+  gradeBadge: string | null;
+  tier: Tier;
+  boosts: TraitBoost[];
+  boostCapped: boolean;
+};
+
+export type Grade = { company: string; grade: number | null; label: string | null; certNumber: string | null; badge: string; bonus: number };
+export type GradeInput = { company: string; grade: number | null; label: string | null; certNumber: string | null };
+export const GRADING_COMPANIES = ['PSA', 'BGS', 'SGC', 'CGC', 'CSG', 'TAG', 'HGA', 'ISA', 'OTHER'] as const;
+
 export type League = 'NFL' | 'NBA' | 'NCAA_FOOTBALL' | 'NCAA_BASKETBALL' | 'MLB' | 'NHL' | 'OTHER' | 'UNKNOWN';
 
 export type Card = {
@@ -38,8 +61,13 @@ export type Card = {
   positionName: string | null;
   statsSeason: string | null;
   ratings: Rating[];
+  /** This copy's overall: the card's shared overall plus any grade bonus. */
   overall: number;
   boost: number;
+  grade: Grade | null;
+  /** The shared overall for this card, before the grade. */
+  cardOverall: number;
+  traits: CardTraits;
   scoutingNote: string | null;
   ratingsReady: boolean;
   needsReview: boolean;
@@ -68,6 +96,11 @@ export type Identification = {
   confidence: number;
   unsureAbout: string[];
   backWouldHelp: boolean;
+  isGraded?: boolean;
+  gradingCompany?: string | null;
+  grade?: number | null;
+  gradeLabel?: string | null;
+  certNumber?: string | null;
 };
 
 export type Scan = {
@@ -94,6 +127,7 @@ export type ConfirmScan = {
   isPatch: boolean;
   isRookie: boolean;
   team: string | null;
+  grade: GradeInput | null;
 };
 
 export type Friend = { friendshipId: string; user: PublicUser; status: 'pending' | 'accepted'; incomingRequest: boolean };
@@ -112,6 +146,23 @@ export type PoolCard = {
   image: string | null;
   draftedBy: Side | null;
   pickNumber: number | null;
+  /** Null for bot and walk-on players. */
+  traits?: CardTraits | null;
+};
+
+export type FeedKind = 'play' | 'score' | 'big' | 'turnover' | 'run' | 'period' | 'final';
+export type FeedEvent = {
+  period: number;
+  /** Seconds left in the period. */
+  clock: number;
+  /** Game seconds since kickoff or tip. */
+  elapsed: number;
+  side: Side | '';
+  kind: FeedKind;
+  text: string;
+  homeScore: number;
+  awayScore: number;
+  poolCardId: string | null;
 };
 
 export type PlayLine = { period: number; side: Side; text: string; homeScore: number; awayScore: number };
@@ -126,6 +177,10 @@ export type GameResult = {
   keyPlays: PlayLine[];
   playerStats: PlayerLine[];
   mvpPlayer: string | null;
+  /** Play-by-play. Empty for games played before it existed. */
+  feed?: FeedEvent[];
+  regulationSeconds?: number;
+  gameSeconds?: number;
 };
 
 export type GameStatus = 'invited' | 'nominating' | 'drafting' | 'complete' | 'declined' | 'cancelled';

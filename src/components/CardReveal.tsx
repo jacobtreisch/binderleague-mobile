@@ -19,9 +19,9 @@ import Animated, {
 import { mediaUrl } from '../lib/api';
 import { CARD_RATIO, colors, radius, tierColor, tierName } from '../lib/theme';
 import type { Card } from '../lib/types';
-import { cardSubtitle, rarityTags } from './CardTile';
+import { cardSubtitle } from './CardTile';
 import { CountUp, RatingBars } from './RatingBars';
-import { Pill } from './ui';
+import { FoilShimmer, TIER_COLOR, TraitBadges } from './TraitBadges';
 
 const FLIP_AT = 700;
 const FLIP_MS = 700;
@@ -51,7 +51,9 @@ export function CardReveal({ card }: { card: Card }) {
   const { width } = useWindowDimensions();
   const cardW = Math.min(width * 0.62, 280);
   const cardH = cardW / CARD_RATIO;
-  const color = card.playable && card.ratingsReady ? tierColor(card.overall) : colors.textDim;
+  const tier = card.traits?.tier;
+  const rare = tier === 'legendary' || tier === 'epic';
+  const color = rare ? TIER_COLOR[tier!] : card.playable && card.ratingsReady ? tierColor(card.overall) : colors.textDim;
 
   const enter = useSharedValue(0);
   const flip = useSharedValue(0);
@@ -67,9 +69,10 @@ export function CardReveal({ card }: { card: Card }) {
     const timers = [
       setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}), FLIP_AT + FLIP_MS / 2),
       setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}), STATS_AT),
+      ...(rare ? [setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), FLIP_AT + FLIP_MS + 120)] : []),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [enter, flip, shine, glow]);
+  }, [enter, flip, shine, glow, rare]);
 
   const wrapStyle = useAnimatedStyle(() => ({
     opacity: enter.value,
@@ -96,8 +99,6 @@ export function CardReveal({ card }: { card: Card }) {
     [cardW],
   );
 
-  const tags = rarityTags(card);
-
   return (
     <View style={{ alignItems: 'center' }}>
       <Animated.View style={[{ width: cardW, height: cardH, marginTop: 8 }, wrapStyle]}>
@@ -118,7 +119,8 @@ export function CardReveal({ card }: { card: Card }) {
         </Animated.View>
 
         <Animated.View style={[s.face, { width: cardW, height: cardH, borderColor: color }, frontStyle]}>
-          <Image source={{ uri: mediaUrl(card.images.cropped) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: mediaUrl(card.images.cropped) }} style={StyleSheet.absoluteFill} contentFit={card.grade ? 'contain' : 'cover'} />
+          <FoilShimmer tier={tier} />
           <Animated.View style={[s.shine, { height: cardH * 2, top: -cardH / 2 }, shineStyle]}>
             <LinearGradient
               colors={['transparent', 'rgba(255,255,255,0.55)', 'transparent']}
@@ -133,13 +135,7 @@ export function CardReveal({ card }: { card: Card }) {
       <Animated.View entering={FadeInDown.delay(STATS_AT - 150).duration(500)} style={{ alignItems: 'center', marginTop: 26 }}>
         <Text style={s.name}>{card.playerName}</Text>
         <Text style={s.subtitle}>{cardSubtitle(card)}</Text>
-        {tags.length ? (
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-            {tags.map((t) => (
-              <Pill key={t} text={t} color={colors.gold} />
-            ))}
-          </View>
-        ) : null}
+        <TraitBadges traits={card.traits} size="lg" style={{ marginTop: 10, justifyContent: 'center' }} />
       </Animated.View>
 
       {card.playable && card.ratingsReady ? (
@@ -156,6 +152,7 @@ export function CardReveal({ card }: { card: Card }) {
                 {card.statsSeason ? ` · ${card.statsSeason} season` : ''}
               </Text>
               {card.boost > 0 ? <Text style={s.boost}>+{card.boost} rarity boost</Text> : null}
+              {card.grade && card.grade.bonus > 0 ? <Text style={s.boost}>+{card.grade.bonus} for the {card.grade.badge}</Text> : null}
             </View>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', marginTop: 20 }}>

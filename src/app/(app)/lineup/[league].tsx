@@ -10,6 +10,7 @@ import { api, mediaUrl } from '../../../lib/api';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space } from '../../../lib/theme';
 import type { Card, Lineup, LineupSlot } from '../../../lib/types';
+import { TraitBadges } from '../../../components/TraitBadges';
 
 type Picking = { kind: 'slot'; slot: LineupSlot } | { kind: 'bench' } | null;
 
@@ -156,6 +157,7 @@ function SlotRow({ slot, onPress, disabled }: { slot: LineupSlot; onPress: () =>
         <Text style={s.slotMeta} numberOfLines={1}>
           {slot.label} · takes {slot.accepts.join(', ')}
         </Text>
+        {plays ? <TraitBadges traits={plays.traits} max={3} parallel={false} style={{ marginTop: 4 }} /> : null}
         {note ? (
           <Text style={s.slotNote} numberOfLines={2}>
             {note}
@@ -168,7 +170,7 @@ function SlotRow({ slot, onPress, disabled }: { slot: LineupSlot; onPress: () =>
 }
 
 function Thumb({ card }: { card: Card }) {
-  return <Image source={{ uri: mediaUrl(card.images.cropped) }} style={s.thumb} contentFit="cover" />;
+  return <Image source={{ uri: mediaUrl(card.images.cropped) }} style={s.thumb} contentFit={card.grade ? 'contain' : 'cover'} />;
 }
 
 function CardRow({ card, children }: { card: Card; children?: React.ReactNode }) {
@@ -182,6 +184,7 @@ function CardRow({ card, children }: { card: Card; children?: React.ReactNode })
         <Text style={s.slotMeta} numberOfLines={1}>
           {[card.position, card.year, card.setName].filter(Boolean).join(' · ')}
         </Text>
+        <TraitBadges traits={card.traits} max={3} parallel={false} style={{ marginTop: 4 }} />
       </View>
       <OverallBadge overall={card.overall} size={30} />
       {children}

@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { GradeFields, gradeForm, gradeInput, type GradeForm } from '../../../components/GradeFields';
 import { Button, ErrorText, Field, Panel, Screen, Toggle } from '../../../components/ui';
 import { api, mediaUrl, photoPart } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -28,6 +29,7 @@ type Form = {
   isRookie: boolean;
   isAutograph: boolean;
   isPatch: boolean;
+  grade: GradeForm;
 };
 
 function toForm(scan: Scan): Form {
@@ -46,6 +48,7 @@ function toForm(scan: Scan): Form {
     isRookie: i.isRookie,
     isAutograph: i.isAutograph,
     isPatch: i.isPatch,
+    grade: gradeForm({ company: i.gradingCompany, grade: i.grade, label: i.gradeLabel, certNumber: i.certNumber }, !!i.isGraded),
   };
 }
 
@@ -94,6 +97,8 @@ export default function ReviewScan() {
     if (!form) return;
     setError(null);
     if (!form.playerName.trim()) return setError("Add the player's name.");
+    const g = gradeInput(form.grade);
+    if (g.error) return setError(g.error);
     const body: ConfirmScan = {
       league: form.league,
       playerName: form.playerName.trim(),
@@ -108,6 +113,7 @@ export default function ReviewScan() {
       isRookie: form.isRookie,
       isAutograph: form.isAutograph,
       isPatch: form.isPatch,
+      grade: g.input,
     };
     setBusy('confirm');
     try {
@@ -157,7 +163,7 @@ export default function ReviewScan() {
       <Screen scroll edges={['bottom']}>
         <View style={s.top}>
           <Pressable onPress={() => router.push({ pathname: '/crop', params: { kind: 'scan', id } })} style={s.thumbWrap}>
-            <Image source={{ uri: mediaUrl(scan.images.cropped) }} style={s.thumb} contentFit="cover" />
+            <Image source={{ uri: mediaUrl(scan.images.cropped) }} style={s.thumb} contentFit={id_.isGraded ? 'contain' : 'cover'} />
             <View style={s.cropBadge}>
               <Ionicons name="crop" size={14} color={colors.text} />
               <Text style={s.cropText}>Adjust</Text>
@@ -230,6 +236,9 @@ export default function ReviewScan() {
           <Toggle label="Auto" value={form.isAutograph} onChange={(v) => set('isAutograph', v)} />
           <Toggle label="Patch" value={form.isPatch} onChange={(v) => set('isPatch', v)} />
         </View>
+
+        <Text style={s.section}>Grade</Text>
+        <GradeFields value={form.grade} onChange={(v) => set('grade', v)} />
 
         <ErrorText message={error} />
         <Button title={busy === 'confirm' ? 'Building ratings…' : 'Add to binder'} icon="add-circle" onPress={confirm} loading={busy === 'confirm'} style={{ marginTop: 16 }} />
