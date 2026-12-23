@@ -242,3 +242,6 @@ export const LEAGUE_NAMES: Record<string, string> = {
   OTHER: 'Other',
   UNKNOWN: 'Unknown',
 };
+
+/** How full the binder is. limit is null when there's no cap (Premium, when it arrives). */
+export type CardLimit = { count: number; limit: number | null; left: number | null; full: boolean; premium: boolean };

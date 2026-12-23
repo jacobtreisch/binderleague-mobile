@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -8,11 +7,12 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { CardTile } from '../../../components/CardTile';
 import { FloatingBar, FLOATING_BAR_SPACE } from '../../../components/FloatingBar';
 import { canWatch, GameWatch, watched } from '../../../components/GameWatch';
+import { CardArt } from '../../../components/CardArt';
 import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from '../../../components/TraitBadges';
 import { XpBurst } from '../../../components/Level';
 import { useAuth } from '../../../lib/auth';
 import { Button, Empty, ErrorText, OverallBadge, Panel, Pill, Screen } from '../../../components/ui';
-import { api, mediaUrl } from '../../../lib/api';
+import { api } from '../../../lib/api';
 import { gameStatusLine, isOpen } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
 import { forgetWatch } from '../../../lib/watch';
@@ -133,7 +133,7 @@ function DraftBar({ game, selected, busy, onPick }: { game: Game; selected: stri
       {chosen ? (
         <Animated.View key={chosen.id} entering={FadeIn.duration(180)} style={s.barCard}>
           <View style={s.barImg}>
-            {chosen.image ? <Image source={{ uri: mediaUrl(chosen.image) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+            <CardArt card={chosen} contain={false} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.barName} numberOfLines={1}>
@@ -319,9 +319,7 @@ function PoolRow({ card, selected, disabled, onPress }: { card: PoolCard; select
       style={({ pressed }) => [s.poolRow, rare && { borderColor: TIER_COLOR[tier!] }, selected && s.poolRowOn, pressed && { opacity: 0.85 }]}
     >
       <View style={[s.poolImg, rare && { borderWidth: 1.5, borderColor: TIER_COLOR[tier!] }]}>
-        {card.image ? (
-          <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit={card.traits?.gradeBadge ? 'contain' : 'cover'} />
-        ) : null}
+        <CardArt card={card} />
         <FoilShimmer tier={tier} />
       </View>
       <View style={{ flex: 1 }}>

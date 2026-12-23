@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -20,10 +19,10 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import { mediaUrl } from '../lib/api';
 import { CARD_RATIO, colors, radius, space, tierColor } from '../lib/theme';
 import type { FeedEvent, Game, PoolCard, Side } from '../lib/types';
 import { saveWatch, watchProgress } from '../lib/watch';
+import { CardArt } from './CardArt';
 import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from './TraitBadges';
 
 /** Real seconds that regulation takes to watch at normal speed. Overtime adds its share on top. */
@@ -353,13 +352,7 @@ function StripCard({ card, w, active, hot, toward, reduce }: { card: PoolCard; w
   }));
   return (
     <Animated.View style={[s.stripCard, { width: w, height: w / CARD_RATIO, shadowColor: glowColor }, st]}>
-      {card.image ? (
-        <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit={card.traits?.gradeBadge ? 'contain' : 'cover'} />
-      ) : (
-        <LinearGradient colors={['#1E2433', '#0E1118']} style={[StyleSheet.absoluteFill, s.walkOn]}>
-          <Text style={s.walkOnPos}>{card.position}</Text>
-        </LinearGradient>
-      )}
+      <CardArt card={card} />
       <LinearGradient colors={['transparent', 'rgba(5,6,9,0.9)']} style={s.stripShade} />
       <Text style={[s.stripOvr, { color: tierColor(card.overall) }]}>{card.overall}</Text>
       <Text style={s.stripName} numberOfLines={1}>
@@ -407,14 +400,8 @@ function Spotlight({ event, card, yours, reduce }: { event: FeedEvent; card: Poo
     <View style={s.spot}>
       {card ? (
         <Animated.View style={[s.spotCard, { width: cw, height: cw / CARD_RATIO, borderColor: big ? colors.gold : yours ? colors.goldDeep : colors.border, shadowColor: color }, cardStyle]}>
-          {card.image ? (
-            <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit={card.traits?.gradeBadge ? 'contain' : 'cover'} />
-          ) : (
-            <LinearGradient colors={['#1E2433', '#0E1118']} style={[StyleSheet.absoluteFill, s.walkOn]}>
-              <Text style={s.walkOnPos}>{card.position}</Text>
-            </LinearGradient>
-          )}
-          <FoilShimmer tier={card.traits?.tier} />
+          <CardArt card={card} />
+          <FoilShimmer tier={card.traits?.tier} play={big} />
           <Animated.View style={[s.spotShine, shineStyle]}>
             <LinearGradient colors={['transparent', 'rgba(255,255,255,0.6)', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
           </Animated.View>
@@ -522,14 +509,8 @@ function Finale({ game, mvp, you, them, reduce, onDone }: { game: Game; mvp: Poo
         {mvp ? (
           <Animated.View entering={reduce ? FadeIn.delay(700) : ZoomIn.delay(700).springify().damping(12)} style={{ alignItems: 'center', marginTop: 24 }}>
             <Animated.View style={[s.mvpCard, { width: cw, height: cw / CARD_RATIO }, glowStyle]}>
-              {mvp.image ? (
-                <Image source={{ uri: mediaUrl(mvp.image) }} style={StyleSheet.absoluteFill} contentFit={mvp.traits?.gradeBadge ? 'contain' : 'cover'} />
-              ) : (
-                <LinearGradient colors={['#1E2433', '#0E1118']} style={[StyleSheet.absoluteFill, s.walkOn]}>
-                  <Text style={s.walkOnPos}>{mvp.position}</Text>
-                </LinearGradient>
-              )}
-              <FoilShimmer tier={mvp.traits?.tier ?? 'epic'} />
+              <CardArt card={mvp} />
+              <FoilShimmer tier={mvp.traits?.tier ?? 'epic'} play />
             </Animated.View>
             <View style={s.mvpTag}>
               <Ionicons name="star" size={14} color={colors.bg} />
@@ -586,8 +567,6 @@ const s = StyleSheet.create({
   stripOvr: { position: 'absolute', top: 3, right: 4, fontWeight: '900', fontSize: 12, textShadowColor: '#000', textShadowRadius: 4 },
   stripName: { position: 'absolute', left: 3, right: 3, bottom: 3, color: colors.text, fontSize: 9.5, fontWeight: '800', textAlign: 'center' },
   flame: { position: 'absolute', top: 3, left: 3 },
-  walkOn: { alignItems: 'center', justifyContent: 'center' },
-  walkOnPos: { color: colors.textMuted, fontWeight: '900', fontSize: 13 },
   controls: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 12 },
   ctrl: {
     flexDirection: 'row',
