@@ -4,28 +4,23 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mediaUrl } from '../lib/api';
 import { CARD_RATIO, colors, radius, tierColor } from '../lib/theme';
 import type { Card } from '../lib/types';
+import { FoilShimmer, TIER_COLOR, TraitBadges } from './TraitBadges';
 import { OverallBadge } from './ui';
 
 export function cardSubtitle(c: Pick<Card, 'year' | 'brand' | 'setName' | 'parallel'>) {
   return [c.year, c.brand, c.setName, c.parallel].filter(Boolean).join(' · ');
 }
 
-export function rarityTags(c: Pick<Card, 'isRookie' | 'isAutograph' | 'isPatch' | 'printRun' | 'serialNumber'>) {
-  const tags: string[] = [];
-  if (c.isRookie) tags.push('RC');
-  if (c.isAutograph) tags.push('AUTO');
-  if (c.isPatch) tags.push('PATCH');
-  if (c.printRun) tags.push(c.serialNumber ? `${c.serialNumber}/${c.printRun}` : `/${c.printRun}`);
-  return tags;
-}
-
 export function CardTile({ card, width, onPress, selected }: { card: Card; width: number; onPress?: () => void; selected?: boolean }) {
   const height = width / CARD_RATIO;
-  const frame = card.playable && card.ratingsReady ? tierColor(card.overall) : colors.border;
+  const rare = card.traits?.tier === 'legendary' || card.traits?.tier === 'epic';
+  const frame = rare ? TIER_COLOR[card.traits.tier] : card.playable && card.ratingsReady ? tierColor(card.overall) : colors.border;
+  const slab = !!card.grade;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : 1 }]}>
       <View style={[s.card, { height, borderColor: selected ? colors.gold : frame, borderWidth: selected ? 3 : 1.5 }]}>
-        <Image source={{ uri: mediaUrl(card.images.cropped) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+        <Image source={{ uri: mediaUrl(card.images.cropped) }} style={StyleSheet.absoluteFill} contentFit={slab ? 'contain' : 'cover'} transition={200} />
+        <FoilShimmer tier={card.traits?.tier} />
         <LinearGradient colors={['transparent', 'rgba(5,6,9,0.92)']} style={s.shade} />
         {card.playable && card.ratingsReady ? (
           <View style={s.badge}>
@@ -38,6 +33,7 @@ export function CardTile({ card, width, onPress, selected }: { card: Card; width
           </View>
         ) : null}
         <View style={s.footer}>
+          <TraitBadges traits={card.traits} max={3} parallel={false} style={{ marginBottom: 4 }} />
           <Text numberOfLines={1} style={s.name}>
             {card.playerName}
           </Text>

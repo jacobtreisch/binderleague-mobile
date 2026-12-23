@@ -6,12 +6,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { CardTile } from '../../../components/CardTile';
+import { FloatingBar, FLOATING_BAR_SPACE } from '../../../components/FloatingBar';
+import { canWatch, GameWatch, watched } from '../../../components/GameWatch';
+import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from '../../../components/TraitBadges';
 import { XpBurst } from '../../../components/Level';
 import { useAuth } from '../../../lib/auth';
 import { Button, Empty, ErrorText, OverallBadge, Panel, Pill, Screen } from '../../../components/ui';
 import { api, mediaUrl } from '../../../lib/api';
 import { gameStatusLine, isOpen } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
+import { forgetWatch } from '../../../lib/watch';
 import { CARD_RATIO, colors, radius, space, tierColor } from '../../../lib/theme';
 import type { Card, Game, PoolCard, Side, User, XpGain } from '../../../lib/types';
 
@@ -23,10 +27,15 @@ export default function GameScreen() {
   const { data: game, setData, error: loadError } = useApi<Game>(`/games/${id}`, poll);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [watching, setWatching] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (game) setPoll(isOpen(game) ? 3000 : undefined);
-  }, [game]);
+    // Decide once, when the game is first seen finished: watch it unless it was already watched or skipped.
+    if (game?.status === 'complete' && watching === null) setWatching(canWatch(game) && !watched(game));
+  }, [game, watching]);
 
   const act = async (path: string, body?: unknown) => {
     setError(null);
@@ -50,9 +59,23 @@ export default function GameScreen() {
       </Screen>
     );
 
+  const title = game.type === 'lineup' ? 'Lineup game' : 'Draft Duel';
+
+  if (game.status === 'complete' && watching)
+    return (
+      <Screen edges={['bottom']} contentStyle={{ paddingTop: space(3), paddingBottom: 0 }}>
+        <Stack.Screen options={{ title }} />
+        <GameWatch game={game} onDone={() => setWatching(false)} />
+      </Screen>
+    );
+
+  const draftBar = game.status === 'drafting' && game.yourTurn;
+  const nominateBar = game.status === 'nominating' && !game.youNominated;
+
   return (
-    <Screen scroll edges={['bottom']}>
-      <Stack.Screen options={{ title: game.type === 'lineup' ? 'Lineup game' : 'Draft Duel' }} />
+    <View style={{ flex: 1 }}>
+    <Screen scroll edges={['bottom']} contentStyle={draftBar || nominateBar ? { paddingBottom: FLOATING_BAR_SPACE + space(6) } : undefined}>
+      <Stack.Screen options={{ title }} />
       <View style={s.header}>
         <Ionicons name={game.league === 'NFL' ? 'american-football' : 'basketball'} size={18} color={colors.gold} />
         <Text style={s.headerText}>
@@ -62,9 +85,21 @@ export default function GameScreen() {
       </View>
       <ErrorText message={error} />
       {game.status === 'invited' ? <Invite game={game} busy={busy} act={act} /> : null}
-      {game.status === 'nominating' ? <Nominate game={game} busy={busy} act={act} /> : null}
-      {game.status === 'drafting' ? <Draft game={game} busy={busy} act={act} /> : null}
-      {game.status === 'complete' ? <Result game={game} /> : null}
+      {game.status === 'nominating' ? <Nominate game={game} picked={picked} setPicked={setPicked} /> : null}
+      {game.status === 'drafting' ? <Draft game={game} selected={selected} setSelected={setSelected} /> : null}
+      {game.status === 'complete' ? (
+        <Result
+          game={game}
+          onReplay={
+            canWatch(game)
+              ? () => {
+                  forgetWatch(game.id);
+                  setWatching(true);
+                }
+              : undefined
+          }
+        />
+      ) : null}
       {game.status === 'declined' || game.status === 'cancelled' ? (
         <Empty
           icon="close-circle-outline"
@@ -77,6 +112,58 @@ export default function GameScreen() {
         <Button title="Cancel game" kind="ghost" onPress={() => act('cancel')} disabled={busy} style={{ marginTop: 16 }} />
       ) : null}
     </Screen>
+    {draftBar ? <DraftBar game={game} selected={selected} busy={busy} onPick={async () => {
+      if (!selected) return;
+      const next = await act('pick', { poolCardId: selected });
+      if (next) {
+        setSelected(null);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+      }
+    }} /> : null}
+    {nominateBar ? <NominateBar game={game} picked={picked} busy={busy} onBring={() => act('nominate', { userCardIds: picked })} /> : null}
+    </View>
+  );
+}
+
+/** The draft button, floating over the bottom of the screen with the card you've picked. */
+function DraftBar({ game, selected, busy, onPick }: { game: Game; selected: string | null; busy: boolean; onPick: () => void }) {
+  const chosen = game.pool.find((c) => c.id === selected && !c.draftedBy);
+  return (
+    <FloatingBar>
+      {chosen ? (
+        <Animated.View key={chosen.id} entering={FadeIn.duration(180)} style={s.barCard}>
+          <View style={s.barImg}>
+            {chosen.image ? <Image source={{ uri: mediaUrl(chosen.image) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.barName} numberOfLines={1}>
+              {chosen.playerName}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+              <Text style={[s.barOvr, { color: tierColor(chosen.overall) }]}>{chosen.overall}</Text>
+              <Text style={s.barPos}>{chosen.position}</Text>
+              <TraitBadges traits={chosen.traits} size="xs" max={2} parallel={false} />
+            </View>
+          </View>
+        </Animated.View>
+      ) : (
+        <Text style={s.barHint}>Tap a card to draft it</Text>
+      )}
+      <Button title="Draft" icon="add-circle" onPress={onPick} disabled={!chosen} loading={busy} style={{ minWidth: 112 }} />
+    </FloatingBar>
+  );
+}
+
+function NominateBar({ game, picked, busy, onBring }: { game: Game; picked: string[]; busy: boolean; onBring: () => void }) {
+  const ok = picked.length >= game.minNominations && picked.length <= game.maxNominations;
+  return (
+    <FloatingBar>
+      <Text style={[s.barHint, { flex: 1 }]}>
+        {picked.length} of {game.maxNominations} picked
+        {ok ? '' : ` · ${Math.max(0, game.minNominations - picked.length)} more to go`}
+      </Text>
+      <Button title={ok ? `Bring ${picked.length}` : 'Pick more'} onPress={onBring} disabled={!ok} loading={busy} style={{ minWidth: 120 }} />
+    </FloatingBar>
   );
 }
 
@@ -103,9 +190,8 @@ function Invite({ game, busy, act }: ActProps) {
   );
 }
 
-function Nominate({ game, busy, act }: ActProps) {
+function Nominate({ game, picked, setPicked }: { game: Game; picked: string[]; setPicked: React.Dispatch<React.SetStateAction<string[]>> }) {
   const { data: cards } = useApi<Card[]>(`/cards?league=${game.league}&sort=overall`);
-  const [picked, setPicked] = useState<string[]>([]);
   const { width } = useWindowDimensions();
   const tileW = (width - space(5) * 2 - space(3) * 2) / 3;
   const usable = (cards ?? []).filter((c) => c.playable && c.ratingsReady);
@@ -134,8 +220,6 @@ function Nominate({ game, busy, act }: ActProps) {
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= game.maxNominations ? p : [...p, id]));
   };
 
-  const ok = picked.length >= game.minNominations && picked.length <= game.maxNominations;
-
   return (
     <View>
       <Text style={s.bigTitle}>Bring your cards</Text>
@@ -147,19 +231,11 @@ function Nominate({ game, busy, act }: ActProps) {
           <CardTile key={c.id} card={c} width={tileW} selected={picked.includes(c.id)} onPress={() => toggle(c.id)} />
         ))}
       </View>
-      <Button
-        title={ok ? `Bring ${picked.length} cards` : `Pick ${Math.max(0, game.minNominations - picked.length)} more`}
-        onPress={() => act('nominate', { userCardIds: picked })}
-        disabled={!ok}
-        loading={busy}
-        style={{ marginTop: 18 }}
-      />
     </View>
   );
 }
 
-function Draft({ game, busy, act }: ActProps) {
-  const [selected, setSelected] = useState<string | null>(null);
+function Draft({ game, selected, setSelected }: { game: Game; selected: string | null; setSelected: (id: string | null) => void }) {
   const mine = game.yourSide;
   const theirs: Side = mine === 'Home' ? 'Away' : 'Home';
   const roster = (side: Side) =>
@@ -174,18 +250,7 @@ function Draft({ game, busy, act }: ActProps) {
 
   useEffect(() => {
     if (selected && !available.some((c) => c.id === selected)) setSelected(null);
-  }, [available, selected]);
-
-  const pick = async () => {
-    if (!selected) return;
-    const next = await act('pick', { poolCardId: selected });
-    if (next) {
-      setSelected(null);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-    }
-  };
-
-  const chosen = available.find((c) => c.id === selected);
+  }, [available, selected, setSelected]);
 
   return (
     <View>
@@ -203,19 +268,18 @@ function Draft({ game, busy, act }: ActProps) {
       <Text style={s.section}>Pool · {available.length} left</Text>
       <View style={{ gap: 8 }}>
         {available.map((c) => (
-          <PoolRow key={c.id} card={c} selected={c.id === selected} disabled={!game.yourTurn} onPress={() => setSelected(c.id)} />
+          <PoolRow
+            key={c.id}
+            card={c}
+            selected={c.id === selected}
+            disabled={!game.yourTurn}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setSelected(c.id === selected ? null : c.id);
+            }}
+          />
         ))}
       </View>
-
-      {game.yourTurn ? (
-        <Button
-          title={chosen ? `Draft ${chosen.playerName}` : 'Tap a card to draft it'}
-          onPress={pick}
-          disabled={!chosen}
-          loading={busy}
-          style={{ marginTop: 18 }}
-        />
-      ) : null}
     </View>
   );
 }
@@ -234,6 +298,7 @@ function Roster({ title, cards }: { title: string; cards: PoolCard[] }) {
             <Text style={s.slotName} numberOfLines={1}>
               {c.position} {c.playerName.split(' ').slice(-1)[0]}
             </Text>
+            {c.traits && isRare(c.traits) ? <View style={[s.rareDot, { backgroundColor: TIER_COLOR[c.traits.tier] }]} /> : null}
           </Animated.View>
         ) : (
           <View key={i} style={[s.slot, s.slotEmpty]} />
@@ -245,10 +310,19 @@ function Roster({ title, cards }: { title: string; cards: PoolCard[] }) {
 
 function PoolRow({ card, selected, disabled, onPress }: { card: PoolCard; selected: boolean; disabled: boolean; onPress: () => void }) {
   const top = [...card.ratings].sort((a, b) => b.value - a.value).slice(0, 2);
+  const tier = card.traits?.tier;
+  const rare = tier === 'legendary' || tier === 'epic';
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [s.poolRow, selected && s.poolRowOn, pressed && { opacity: 0.85 }]}>
-      <View style={s.poolImg}>
-        {card.image ? <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [s.poolRow, rare && { borderColor: TIER_COLOR[tier!] }, selected && s.poolRowOn, pressed && { opacity: 0.85 }]}
+    >
+      <View style={[s.poolImg, rare && { borderWidth: 1.5, borderColor: TIER_COLOR[tier!] }]}>
+        {card.image ? (
+          <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit={card.traits?.gradeBadge ? 'contain' : 'cover'} />
+        ) : null}
+        <FoilShimmer tier={tier} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.poolName} numberOfLines={1}>
@@ -257,6 +331,7 @@ function PoolRow({ card, selected, disabled, onPress }: { card: PoolCard; select
         <Text style={s.poolLabel} numberOfLines={1}>
           {card.position} · {card.label}
         </Text>
+        <TraitBadges traits={card.traits} size="lg" style={{ marginTop: 6 }} />
         <Text style={s.poolTop} numberOfLines={1}>
           {top.map((r) => `${r.label} ${r.value}`).join('  ·  ')}
         </Text>
@@ -269,7 +344,7 @@ function PoolRow({ card, selected, disabled, onPress }: { card: PoolCard; select
   );
 }
 
-function Result({ game }: { game: Game }) {
+function Result({ game, onReplay }: { game: Game; onReplay?: () => void }) {
   const { user, setUser } = useAuth();
   const [gain, setGain] = useState<XpGain | null>(null);
   useEffect(() => {
@@ -417,6 +492,7 @@ function Result({ game }: { game: Game }) {
       ) : null}
 
       <Button title="Play again" icon="refresh" onPress={() => router.replace('/game/new')} style={{ marginTop: 8 }} />
+      {onReplay ? <Button title="Watch it again" icon="play-circle-outline" kind="ghost" onPress={onReplay} style={{ marginTop: 4 }} /> : null}
     </View>
   );
 }
@@ -437,6 +513,13 @@ const s = StyleSheet.create({
   slotEmpty: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, backgroundColor: 'transparent' },
   slotOvr: { fontWeight: '900', width: 24 },
   slotName: { color: colors.text, fontWeight: '600', flex: 1, fontSize: 13 },
+  rareDot: { width: 7, height: 7, borderRadius: 4 },
+  barCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  barImg: { width: 34, height: 34 / CARD_RATIO, borderRadius: 5, overflow: 'hidden', backgroundColor: colors.surfaceHigh },
+  barName: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  barOvr: { fontWeight: '900', fontSize: 13 },
+  barPos: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  barHint: { color: colors.textDim, fontWeight: '700', flex: 1, marginLeft: 6 },
   poolRow: {
     flexDirection: 'row',
     alignItems: 'center',
