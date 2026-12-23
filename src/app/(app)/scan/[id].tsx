@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, ErrorText, Field, Panel, Screen, Toggle } from '../../../components/ui';
 import { api, mediaUrl, photoPart } from '../../../lib/api';
+import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
 import { getPhoto } from '../../../lib/photos';
+import { rememberGain } from '../../../lib/xp';
 import { CARD_RATIO, colors, radius } from '../../../lib/theme';
 import { LEAGUE_NAMES, type Card, type ConfirmScan, type League, type Scan } from '../../../lib/types';
 
@@ -55,6 +57,7 @@ const numOrNull = (v: string) => {
 
 export default function ReviewScan() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user, setUser } = useAuth();
   const { data: scan, setData: setScan, error: loadError } = useApi<Scan>(`/scans/${id}`);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +112,10 @@ export default function ReviewScan() {
     setBusy('confirm');
     try {
       const card = await api<Card>(`/scans/${id}/confirm`, { body });
+      if (card.xp) {
+        rememberGain(card.id, card.xp);
+        if (user) setUser({ ...user, level: card.xp.level });
+      }
       router.replace(`/reveal/${card.id}`);
     } catch (e) {
       setError((e as Error).message);

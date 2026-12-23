@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { CardTile } from '../../../components/CardTile';
-import { Button, Empty, ErrorText, Screen, Segmented, Title } from '../../../components/ui';
+import { Button, Empty, ErrorText, Screen, Segmented, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { useApi } from '../../../lib/hooks';
 import { colors, space } from '../../../lib/theme';
 import type { Card } from '../../../lib/types';
@@ -62,12 +62,13 @@ export default function Binder() {
   return (
     <Screen contentStyle={{ paddingBottom: 0 }}>
       <FlatList
+        {...tabScroll}
         data={data ?? []}
         key={cols}
         numColumns={cols}
         keyExtractor={(c) => c.id}
         columnWrapperStyle={{ gap }}
-        contentContainerStyle={{ gap, paddingBottom: space(10) }}
+        contentContainerStyle={{ gap, paddingBottom: space(10) + TAB_BAR_SPACE }}
         ListHeaderComponent={header}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={colors.gold} />}

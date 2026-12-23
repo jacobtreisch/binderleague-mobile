@@ -21,7 +21,8 @@ export default function AppLayout() {
       <Stack.Screen name="reveal/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="card/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Binder' }} />
       <Stack.Screen name="game/new" options={{ headerShown: true, title: 'New game', presentation: 'modal' }} />
-      <Stack.Screen name="game/[id]" options={{ headerShown: true, title: 'Draft Duel', headerBackTitle: 'Play' }} />
+      <Stack.Screen name="game/[id]" options={{ headerShown: true, title: 'Game', headerBackTitle: 'Play' }} />
+      <Stack.Screen name="lineup/[league]" options={{ headerShown: true, title: 'Lineup', headerBackTitle: 'Play' }} />
     </Stack>
   );
 }

@@ -1,17 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { CardTile } from '../../../components/CardTile';
+import { XpBurst } from '../../../components/Level';
+import { useAuth } from '../../../lib/auth';
 import { Button, Empty, ErrorText, OverallBadge, Panel, Pill, Screen } from '../../../components/ui';
 import { api, mediaUrl } from '../../../lib/api';
 import { gameStatusLine, isOpen } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
 import { CARD_RATIO, colors, radius, space, tierColor } from '../../../lib/theme';
-import type { Card, Game, PoolCard, Side } from '../../../lib/types';
+import type { Card, Game, PoolCard, Side, User, XpGain } from '../../../lib/types';
 
 const TEAM_SIZE = 5;
 
@@ -50,6 +52,7 @@ export default function GameScreen() {
 
   return (
     <Screen scroll edges={['bottom']}>
+      <Stack.Screen options={{ title: game.type === 'lineup' ? 'Lineup game' : 'Draft Duel' }} />
       <View style={s.header}>
         <Ionicons name={game.league === 'NFL' ? 'american-football' : 'basketball'} size={18} color={colors.gold} />
         <Text style={s.headerText}>
@@ -88,7 +91,9 @@ function Invite({ game, busy, act }: ActProps) {
     <Panel style={{ marginTop: 16 }}>
       <Text style={s.bigTitle}>{game.opponentName} challenged you</Text>
       <Text style={s.body}>
-        A {game.league} Draft Duel. You'll each bring {game.minNominations} to {game.maxNominations} cards, then take turns drafting a five-card team.
+        {game.type === 'lineup'
+          ? `A ${game.league} lineup game. Your saved ${game.league} lineup plays theirs, and the game starts as soon as you accept.`
+          : `A ${game.league} Draft Duel. You'll each bring ${game.minNominations} to ${game.maxNominations} cards, then take turns drafting a five-card team.`}
       </Text>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
         <Button title="Not now" kind="secondary" style={{ flex: 1 }} onPress={() => act('decline')} disabled={busy} />
@@ -265,6 +270,28 @@ function PoolRow({ card, selected, disabled, onPress }: { card: PoolCard; select
 }
 
 function Result({ game }: { game: Game }) {
+  const { user, setUser } = useAuth();
+  const [gain, setGain] = useState<XpGain | null>(null);
+  useEffect(() => {
+    if (!game.xpEarned) return;
+    let live = true;
+    const before = user?.level?.level;
+    api<User>('/me')
+      .then((me) => {
+        if (!live || !me.level) return;
+        const reasons = ['Played a game'];
+        if (game.outcome === 'win') reasons.push('Won');
+        if (game.outcome === 'tie') reasons.push('Tied');
+        setGain({ gained: game.xpEarned, reasons, leveledUp: before != null && me.level.level > before, level: me.level });
+        setUser(me);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // Once per game; the user's level before this game is read on the first run only.
+  }, [game.id, game.xpEarned]);
+
   useEffect(() => {
     Haptics.notificationAsync(
       game.outcome === 'win' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning,
@@ -382,6 +409,12 @@ function Result({ game }: { game: Game }) {
           ))}
         </Panel>
       ))}
+
+      {gain ? (
+        <View style={{ marginBottom: 16 }}>
+          <XpBurst gain={gain} delay={600} />
+        </View>
+      ) : null}
 
       <Button title="Play again" icon="refresh" onPress={() => router.replace('/game/new')} style={{ marginTop: 8 }} />
     </View>

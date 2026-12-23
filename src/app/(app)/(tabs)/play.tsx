@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button, ErrorText, Screen, Title } from '../../../components/ui';
+import { Button, ErrorText, Screen, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { gameStatusLine, isOpen, needsYou } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space } from '../../../lib/theme';
-import type { Game } from '../../../lib/types';
+import type { Game, Lineup } from '../../../lib/types';
 
 function GameRow({ game }: { game: Game }) {
   const you = needsYou(game);
@@ -18,9 +18,29 @@ function GameRow({ game }: { game: Game }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.opp}>vs {game.opponentName}</Text>
+        <Text style={s.kind}>{game.type === 'lineup' ? 'Lineup game' : 'Draft Duel'}</Text>
         <Text style={[s.status, { color }]}>{gameStatusLine(game)}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function LineupRow({ league }: { league: 'NFL' | 'NBA' }) {
+  const { data } = useApi<Lineup>(`/lineups/${league}`);
+  const filled = data ? data.starters.filter((sl) => sl.card).length : 0;
+  const line = !data
+    ? ' '
+    : data.ready
+      ? `${filled} of ${data.starters.length} starters · ${data.bench.length} on the bench`
+      : `Needs ${data.minPlayers} cards to play · ${data.readyPlayers} set`;
+  return (
+    <Pressable onPress={() => router.push(`/lineup/${league}`)} style={({ pressed }) => [s.lineup, pressed && { opacity: 0.8 }]}>
+      <Ionicons name={league === 'NFL' ? 'american-football' : 'basketball'} size={20} color={colors.gold} />
+      <Text style={s.lineupTitle}>{league}</Text>
+      <Text style={[s.lineupLine, data?.ready && { color: colors.green }]} numberOfLines={2}>
+        {line}
+      </Text>
     </Pressable>
   );
 }
@@ -34,16 +54,17 @@ export default function Play() {
   return (
     <Screen>
       <ScrollView
+        {...tabScroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={colors.gold} />}
-        contentContainerStyle={{ paddingBottom: space(10) }}
+        contentContainerStyle={{ paddingBottom: space(10) + TAB_BAR_SPACE }}
       >
-        <Title sub="Draft a five-card team from both binders, then we play the game out.">Draft Duel</Title>
+        <Title sub="Play your saved lineup, or draft a team from both binders. Then we play the game out.">Play</Title>
         <Pressable onPress={() => router.push('/game/new')}>
           <LinearGradient colors={['#2A2112', '#161A24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
             <View style={{ flex: 1 }}>
               <Text style={s.heroTitle}>Start a game</Text>
-              <Text style={s.heroBody}>Play the Binder Bot or challenge a friend in NFL or NBA.</Text>
+              <Text style={s.heroBody}>Lineup game or Draft Duel, against the Binder Bot or a friend.</Text>
             </View>
             <View style={s.heroIcon}>
               <Ionicons name="flash" size={26} color={colors.bg} />
@@ -51,6 +72,12 @@ export default function Play() {
           </LinearGradient>
         </Pressable>
         <ErrorText message={error} />
+
+        <Text style={s.section}>Your lineups</Text>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <LineupRow league="NFL" />
+          <LineupRow league="NBA" />
+        </View>
 
         {open.length ? (
           <>
@@ -105,5 +132,9 @@ const s = StyleSheet.create({
   league: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   opp: { color: colors.text, fontWeight: '800', fontSize: 16 },
   status: { marginTop: 2, fontWeight: '600' },
+  kind: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
+  lineup: { flex: 1, padding: space(4), borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6 },
+  lineupTitle: { color: colors.text, fontWeight: '900', fontSize: 17 },
+  lineupLine: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   emptyText: { color: colors.textDim, textAlign: 'center' },
 });

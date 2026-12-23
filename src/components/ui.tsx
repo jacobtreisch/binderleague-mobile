@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,14 +19,27 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors, radius, space, tierColor } from '../lib/theme';
 
+/**
+ * Props for a scroll view inside a tab. On iOS the system tab bar is Liquid Glass (or frosted on older iOS) and the
+ * page scrolls under it, so the scroll view takes the bar's height as an inset by itself. Android gets padding.
+ */
+export const tabScroll = Platform.select({
+  ios: { contentInsetAdjustmentBehavior: 'automatic' as const },
+  default: {},
+});
+export const TAB_BAR_SPACE = Platform.OS === 'ios' ? 0 : 112;
+
 export function Screen({
   children,
   scroll = false,
+  tab = false,
   edges = ['top'],
   contentStyle,
 }: {
   children: ReactNode;
   scroll?: boolean;
+  /** A tab's page, which scrolls under the tab bar. */
+  tab?: boolean;
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
 }) {
@@ -39,7 +53,8 @@ export function Screen({
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         {scroll ? (
           <ScrollView
-            contentContainerStyle={[styles.content, contentStyle]}
+            {...(tab ? tabScroll : null)}
+            contentContainerStyle={[styles.content, tab && { paddingBottom: space(8) + TAB_BAR_SPACE }, contentStyle]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
