@@ -1,0 +1,27 @@
+import { Redirect, Stack } from 'expo-router';
+import { useAuth } from '../../lib/auth';
+import { colors } from '../../lib/theme';
+
+export default function AppLayout() {
+  const { user } = useAuth();
+  if (!user) return <Redirect href="/sign-in" />;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bg },
+        headerStyle: { backgroundColor: colors.bg },
+        headerTintColor: colors.text,
+        headerShadowVisible: false,
+      }}
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="scan/[id]" options={{ headerShown: true, title: 'Check the details', headerBackTitle: 'Back' }} />
+      <Stack.Screen name="crop" options={{ headerShown: true, title: 'Adjust crop', presentation: 'modal' }} />
+      <Stack.Screen name="reveal/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="card/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Binder' }} />
+      <Stack.Screen name="game/new" options={{ headerShown: true, title: 'New game', presentation: 'modal' }} />
+      <Stack.Screen name="game/[id]" options={{ headerShown: true, title: 'Draft Duel', headerBackTitle: 'Play' }} />
+    </Stack>
+  );
+}
