@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LevelBar } from '../../../components/Level';
 import { Button, ErrorText, Field, Panel, Screen, Title } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -10,6 +11,10 @@ import type { Friend, User } from '../../../lib/types';
 
 export default function You() {
   const { user, signOut, setUser } = useAuth();
+  const { data: me } = useApi<User>('/me');
+  useEffect(() => {
+    if (me) setUser(me);
+  }, [me, setUser]);
   const { data: friends, reload, error: loadError } = useApi<Friend[]>('/friends', 15000);
   const [username, setUsername] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +93,7 @@ export default function You() {
     );
 
   return (
-    <Screen scroll>
+    <Screen scroll tab>
       <Title>You</Title>
       <Panel style={s.profile}>
         <View style={s.avatar}>
@@ -101,6 +106,13 @@ export default function You() {
           <Text style={s.handle}>@{user?.username}</Text>
         </View>
       </Panel>
+
+      {user?.level ? (
+        <Panel style={{ marginTop: 12 }}>
+          <LevelBar level={user.level} />
+          <Text style={s.xpHow}>Earn XP for every new card you add, with extra for rookies, numbered cards, autos and patches. Playing a game earns XP too, and winning earns more.</Text>
+        </Panel>
+      ) : null}
 
       <Text style={s.section}>Friends</Text>
       <Field
@@ -190,6 +202,7 @@ const s = StyleSheet.create({
   avatarText: { color: colors.gold, fontSize: 24, fontWeight: '900' },
   name: { color: colors.text, fontSize: 20, fontWeight: '800' },
   handle: { color: colors.textDim, marginTop: 2 },
+  xpHow: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 12 },
   section: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 28, marginBottom: 12 },
   sub: { color: colors.textMuted, fontWeight: '700', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.8 },
   note: { color: colors.green, marginTop: 10, lineHeight: 20 },

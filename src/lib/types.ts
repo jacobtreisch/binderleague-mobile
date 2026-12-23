@@ -1,5 +1,8 @@
-export type User = { id: string; email: string; username: string; displayName: string };
-export type PublicUser = { id: string; username: string; displayName: string };
+export type Level = { xp: number; level: number; xpIntoLevel: number; xpForNextLevel: number; maxLevel: boolean };
+export type XpGain = { gained: number; reasons: string[]; leveledUp: boolean; level: Level };
+
+export type User = { id: string; email: string; username: string; displayName: string; level?: Level };
+export type PublicUser = { id: string; username: string; displayName: string; level?: number };
 
 export type AuthResponse = {
   accessToken: string;
@@ -43,6 +46,8 @@ export type Card = {
   reviewReason: string | null;
   images: Images;
   addedAt: string;
+  /** Only on the response that adds a card: the XP it earned, if any. */
+  xp?: XpGain | null;
 };
 
 export type Identification = {
@@ -125,9 +130,32 @@ export type GameResult = {
 
 export type GameStatus = 'invited' | 'nominating' | 'drafting' | 'complete' | 'declined' | 'cancelled';
 
+export type GameType = 'draft' | 'lineup';
+
+export type LineupSlot = {
+  slot: string;
+  label: string;
+  accepts: string[];
+  card: Card | null;
+  /** Who actually plays this spot: the starter, a bench card filling in, or null for a walk-on. */
+  playsToday: Card | null;
+  fromBench: boolean;
+};
+
+export type Lineup = {
+  league: 'NFL' | 'NBA';
+  starters: LineupSlot[];
+  bench: Card[];
+  benchMax: number;
+  minPlayers: number;
+  readyPlayers: number;
+  ready: boolean;
+};
+
 export type Game = {
   id: string;
   league: 'NFL' | 'NBA';
+  type: GameType;
   mode: 'ai' | 'friend';
   status: GameStatus;
   difficulty: string | null;
@@ -144,6 +172,7 @@ export type Game = {
   result: GameResult | null;
   recap: string | null;
   outcome: 'win' | 'loss' | 'tie' | null;
+  xpEarned: number;
   createdAt: string;
   updatedAt: string;
 };

@@ -72,7 +72,7 @@ export default function ScanTab() {
   };
 
   return (
-    <Screen scroll>
+    <Screen scroll tab>
       <Title sub="Snap the front of a card. We read it, straighten it and add it to your binder.">Scan a card</Title>
       <View style={{ alignItems: 'center', marginVertical: 12 }}>
         <ScanFrame uri={uri} busy={busy} />
