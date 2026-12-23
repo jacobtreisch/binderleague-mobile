@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { config } from './config';
 import type { AuthResponse } from './types';
@@ -91,7 +92,8 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   let res: Response;
   try {
     res = await send();
-  } catch {
+  } catch (e) {
+    if (__DEV__) console.warn(`Request to ${path} failed before reaching the server`, e);
     throw new ApiError(0, "Can't reach Binder League. Check your connection.");
   }
 
@@ -129,6 +131,10 @@ function safeJson(text: string): unknown {
 }
 
 /** A photo from the camera or library, as a multipart file. */
-export function photoPart(uri: string, name: string) {
-  return { uri, name, type: 'image/jpeg' } as unknown as Blob;
+/**
+ * A photo on the phone, ready for FormData. Expo's fetch reads the bytes from an expo-file-system File;
+ * the older React Native { uri, name, type } object makes it throw before the request is sent.
+ */
+export function photoPart(uri: string, _name?: string) {
+  return new File(uri);
 }
