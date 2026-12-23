@@ -140,7 +140,7 @@ export default function ScanTab() {
       <View style={s.tips}>
         <Tip icon="crop-outline" text="Don't worry about angles. We crop and straighten it for you, and you can adjust it after." />
         <Tip icon="sync-outline" text="If we're not sure about a card, we'll ask for a photo of the back." />
-        <Tip icon="american-football-outline" text="NFL and NBA cards get ratings for games. Other cards still go in your binder." />
+        <Tip icon="american-football-outline" text="NFL, NBA, MLB and NHL cards get ratings for games. Other cards still go in your binder." />
       </View>
     </Screen>
   );

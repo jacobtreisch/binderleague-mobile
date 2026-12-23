@@ -3,13 +3,13 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CardPicker, CardThumb, LineupHeader, slotNote, SpotRow, teamOverall, whereInLineup, type PickTarget } from '../../../components/LineupParts';
+import { CardPicker, CardThumb, ChemistryRow, LineupHeader, slotNote, SpotRow, teamOverall, whereInLineup, type PickTarget } from '../../../components/LineupParts';
 import { TraitBadges } from '../../../components/TraitBadges';
 import { Button, Empty, ErrorText, OverallBadge, Screen } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius } from '../../../lib/theme';
-import type { Card, Lineup } from '../../../lib/types';
+import { asPlayLeague, type Card, type Lineup } from '../../../lib/types';
 
 /**
  * Your default team for one league: a card in each spot, plus a few on the bench who fill in when a spot is open.
@@ -17,7 +17,7 @@ import type { Card, Lineup } from '../../../lib/types';
  */
 export default function LineupScreen() {
   const { league: raw } = useLocalSearchParams<{ league: string }>();
-  const league = raw?.toUpperCase() === 'NBA' ? 'NBA' : 'NFL';
+  const league = asPlayLeague(raw) ?? 'NFL';
   const { data: lineup, setData, error: loadError } = useApi<Lineup>(`/lineups/${league}`);
   const { data: cards } = useApi<Card[]>(`/cards?league=${league}&sort=overall`);
   const [picking, setPicking] = useState<PickTarget | null>(null);
@@ -89,6 +89,9 @@ export default function LineupScreen() {
           line={line}
           ready={lineup.ready}
         />
+      </View>
+      <View style={{ marginTop: 10 }}>
+        <ChemistryRow chemistry={lineup.chemistry} />
       </View>
       <ErrorText message={error} />
 

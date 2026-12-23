@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LeagueIcon } from '../../../components/LeagueIcon';
 import { teamOverall } from '../../../components/LineupParts';
 import { ErrorText, Screen, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { gameStatusLine, isOpen, needsYou } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space } from '../../../lib/theme';
-import type { Game, Lineup } from '../../../lib/types';
+import { PLAY_LEAGUES, type Game, type Lineup, type PlayLeague } from '../../../lib/types';
 
 function GameRow({ game }: { game: Game }) {
   const you = needsYou(game);
@@ -19,7 +20,7 @@ function GameRow({ game }: { game: Game }) {
     <Pressable onPress={() => router.push(`/game/${game.id}`)} style={({ pressed }) => [s.row, you && s.rowYou, pressed && { opacity: 0.8 }]}>
       <View style={[s.rowBar, { backgroundColor: tone }]} />
       <View style={s.league}>
-        <Ionicons name={game.league === 'NFL' ? 'american-football' : 'basketball'} size={18} color={colors.gold} />
+        <LeagueIcon league={game.league} size={18} color={colors.gold} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.opp} numberOfLines={1}>
@@ -82,12 +83,12 @@ function ModeTile({
 }
 
 /** Your default lineup for one sport, small, inside the Lineup game tile. */
-function TeamChip({ league }: { league: 'NFL' | 'NBA' }) {
+function TeamChip({ league }: { league: PlayLeague }) {
   const { data } = useApi<Lineup>(`/lineups/${league}`);
   const ovr = data ? teamOverall(data.starters.map((sl) => sl.playsToday)) : 0;
   return (
     <Pressable onPress={() => router.push(`/game/new?type=lineup&league=${league}`)} style={({ pressed }) => [s.chip, pressed && { opacity: 0.8 }]}>
-      <Ionicons name={league === 'NFL' ? 'american-football' : 'basketball'} size={16} color={colors.gold} />
+      <LeagueIcon league={league} size={16} color={colors.gold} />
       <View style={{ flex: 1 }}>
         <Text style={s.chipTitle}>{league}</Text>
         <Text style={[s.chipLine, data && !data.ready && { color: colors.gold }]} numberOfLines={1}>
@@ -124,9 +125,10 @@ export default function Play() {
             colorsFrom="#2A2112"
             onPress={() => router.push('/game/new?type=lineup')}
           >
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-              <TeamChip league="NFL" />
-              <TeamChip league="NBA" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+              {PLAY_LEAGUES.map((l) => (
+                <TeamChip key={l} league={l} />
+              ))}
             </View>
           </ModeTile>
           <ModeTile
@@ -176,7 +178,8 @@ const s = StyleSheet.create({
   modePlay: { backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   modePlayText: { color: colors.bg, fontWeight: '900' },
   chip: {
-    flex: 1,
+    flexBasis: '46%',
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

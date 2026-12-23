@@ -5,7 +5,8 @@ import { useMemo, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { mediaUrl } from '../lib/api';
 import { colors, radius, space, tierColor } from '../lib/theme';
-import type { Card, Lineup, LineupSlot } from '../lib/types';
+import type { Card, Chemistry, Lineup, LineupSlot, PlayLeague } from '../lib/types';
+import { LeagueIcon } from './LeagueIcon';
 import { CardTile } from './CardTile';
 import { TraitBadges } from './TraitBadges';
 import { Button, OverallBadge } from './ui';
@@ -118,11 +119,11 @@ export function slotNote(slot: LineupSlot): string | null {
 }
 
 /** The top of a lineup: the league, the team rating and a line on where it stands. */
-export function LineupHeader({ league, overall, title, line, ready }: { league: 'NFL' | 'NBA'; overall: number; title: string; line: string; ready: boolean }) {
+export function LineupHeader({ league, overall, title, line, ready }: { league: PlayLeague; overall: number; title: string; line: string; ready: boolean }) {
   return (
     <LinearGradient colors={['#2A2112', '#161A24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
       <View style={s.headerIcon}>
-        <Ionicons name={league === 'NFL' ? 'american-football' : 'basketball'} size={22} color={colors.bg} />
+        <LeagueIcon league={league} size={22} color={colors.bg} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.headerTitle}>{title}</Text>
@@ -133,6 +134,30 @@ export function LineupHeader({ league, overall, title, line, ready }: { league: 
         <Text style={s.teamOvrLabel}>TEAM</Text>
       </View>
     </LinearGradient>
+  );
+}
+
+/**
+ * Team chemistry for a lineup: what links the cards and the boost it gives. Small on purpose: +1 each for two
+ * cards from the same team or year, +2 for three or more, at most +3 a player and +10 a team.
+ */
+export function ChemistryRow({ chemistry, compact }: { chemistry: Chemistry | null | undefined; compact?: boolean }) {
+  const total = chemistry?.total ?? 0;
+  const links = chemistry?.links ?? [];
+  return (
+    <View style={[s.chem, total > 0 && s.chemOn]}>
+      <View style={[s.chemIcon, total > 0 && { backgroundColor: colors.gold }]}>
+        <Ionicons name="flask" size={16} color={total > 0 ? colors.bg : colors.textMuted} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.chemTitle}>{total > 0 ? `Team chemistry +${total}` : 'No team chemistry yet'}</Text>
+        <Text style={s.chemLine} numberOfLines={compact ? 1 : 3}>
+          {links.length
+            ? links.map((l) => `${l.text} (+${l.bonus} each)`).join(', ')
+            : 'Two cards from the same team or the same year give each a small boost.'}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -253,4 +278,9 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   at: { color: colors.textMuted, fontSize: 11, marginTop: 4, textAlign: 'center' },
   help: { color: colors.textMuted, marginTop: 8, lineHeight: 19 },
+  chem: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chemOn: { borderColor: colors.goldDeep, backgroundColor: '#1F1A10' },
+  chemIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  chemTitle: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  chemLine: { color: colors.textMuted, fontSize: 12, marginTop: 2, lineHeight: 17 },
 });

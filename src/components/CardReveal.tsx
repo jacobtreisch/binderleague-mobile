@@ -170,7 +170,7 @@ export function CardReveal({ card }: { card: Card }) {
           <Text style={s.unsupportedBody}>
             {card.playable
               ? "We couldn't finish this card's ratings just now. Open it again later and they'll be there."
-              : "It's safe in your binder. NFL and NBA cards can play in games for now."}
+              : "It's safe in your binder. NFL, NBA, MLB and NHL cards can play in games for now."}
           </Text>
         </Animated.View>
       )}

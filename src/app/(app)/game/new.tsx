@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CardPicker, slotNote, SpotRow, teamOverall, type PickTarget } from '../../../components/LineupParts';
+import { CardPicker, ChemistryRow, slotNote, SpotRow, teamOverall, type PickTarget } from '../../../components/LineupParts';
 import { Button, ErrorText, Screen, Segmented } from '../../../components/ui';
 import { api } from '../../../lib/api';
+import { chemistryFor } from '../../../lib/chemistry';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space } from '../../../lib/theme';
-import type { Card, Friend, Game, GameType, Lineup, LineupSlot } from '../../../lib/types';
+import { asPlayLeague, PLAY_LEAGUES, type Card, type Friend, type Game, type GameType, type Lineup, type LineupSlot, type PlayLeague } from '../../../lib/types';
 
 type Opp = 'ai' | 'friend';
 type Difficulty = 'easy' | 'normal' | 'hard';
@@ -15,11 +16,11 @@ type Difficulty = 'easy' | 'normal' | 'hard';
 export default function NewGame() {
   const params = useLocalSearchParams<{ type?: string; league?: string }>();
   const [type, setType] = useState<GameType>(params.type === 'draft' ? 'draft' : 'lineup');
-  const [league, setLeagueRaw] = useState<'NFL' | 'NBA'>(params.league?.toUpperCase() === 'NBA' ? 'NBA' : 'NFL');
+  const [league, setLeagueRaw] = useState<PlayLeague>(asPlayLeague(params.league) ?? 'NFL');
   /** Cards swapped in for this game only, by spot. A null means leave the spot open. */
   const [swaps, setSwaps] = useState<Record<string, Card | null>>({});
   const [picking, setPicking] = useState<PickTarget | null>(null);
-  const setLeague = (l: 'NFL' | 'NBA') => {
+  const setLeague = (l: PlayLeague) => {
     setLeagueRaw(l);
     setSwaps({});
   };
@@ -43,6 +44,8 @@ export default function NewGame() {
       return { slot, card: swap ? swaps[slot.slot]! : slot.playsToday, swap };
     });
   }, [lineup, swaps]);
+
+  const chemistry = useMemo(() => chemistryFor(team.map((t) => ({ team: t.card?.team, year: t.card?.year }))), [team]);
 
   const where = useMemo(() => {
     const m = new Map<string, string>();
@@ -115,10 +118,7 @@ export default function NewGame() {
       <Segmented
         value={league}
         onChange={setLeague}
-        options={[
-          { value: 'NFL', label: 'NFL' },
-          { value: 'NBA', label: 'NBA' },
-        ]}
+        options={PLAY_LEAGUES.map((l) => ({ value: l, label: l }))}
       />
 
       {type === 'lineup' && lineup ? (
@@ -148,6 +148,9 @@ export default function NewGame() {
                 right={<Ionicons name="swap-horizontal" size={18} color={t.swap ? colors.gold : colors.textMuted} />}
               />
             ))}
+          </View>
+          <View style={{ marginTop: 10 }}>
+            <ChemistryRow chemistry={chemistry} compact />
           </View>
           <View style={s.teamLinks}>
             {swapped ? (
@@ -227,7 +230,8 @@ export default function NewGame() {
           <>
             <Text style={s.howLine}>1. Each side plays their default lineup, with any swaps made for this game.</Text>
             <Text style={s.howLine}>2. An open spot goes to a bench card who fits, or a walk-on if nobody does.</Text>
-            <Text style={s.howLine}>3. We play the game out from the ratings and write the recap.</Text>
+            <Text style={s.howLine}>3. Cards from the same team or year add a small chemistry boost.</Text>
+            <Text style={s.howLine}>4. We play the game out from the ratings and write the recap.</Text>
           </>
         ) : (
           <>

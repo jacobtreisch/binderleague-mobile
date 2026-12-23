@@ -144,7 +144,7 @@ export default function CardDetail() {
       {!card.playable ? (
         <Panel style={{ marginTop: 18 }}>
           <Text style={s.panelTitle}>Game mode not supported yet</Text>
-          <Text style={s.panelBody}>{card.unplayableReason ?? 'Only NFL and NBA cards play in games for now.'}</Text>
+          <Text style={s.panelBody}>{card.unplayableReason ?? 'Only NFL, NBA, MLB and NHL cards play in games for now.'}</Text>
         </Panel>
       ) : !card.ratingsReady ? (
         <Panel style={{ marginTop: 18 }}>

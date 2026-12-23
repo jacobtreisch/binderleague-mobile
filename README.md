@@ -7,15 +7,16 @@ It talks to the Binder League API (`binderleague-api`).
 ## Screens
 
 - **Sign in / register**: email and password, or Sign in with Apple (iOS). **Forgot password** emails a 6-digit code to set a new one.
-- **Binder**: every card you own and how full the binder is (free binders hold 250), filter by NFL / NBA / Other, sort by newest, best or name. Your default NFL and NBA lineups sit at the top. Cards from other leagues show "Game mode not supported yet".
+- **Binder**: every card you own and how full the binder is (free binders hold 250), filter by NFL / NBA / MLB / NHL / Other, sort by newest, best or name. Your default lineups for all four leagues sit at the top in a 2 by 2 grid. Cards from other leagues show "Game mode not supported yet".
 - **Scan**: in a development or store build on iOS, a live camera outlines the card and takes the photo by itself once the card holds still and is in focus, with a tap you can feel. The shutter, the torch and the photo library still work. The corners it saw go to the API for the crop. In Expo Go and on Android it's the system camera, as before. The API reads the photo with Claude and straightens it; if it isn't sure, the review screen asks for a photo of the back. A full binder shows a note instead.
 - **Check the details**: fix anything it got wrong (player, year, brand, set, card number, parallel, serial number, rookie, auto, patch, league), adjust the crop, then add it.
 - **Reveal**: the card flips in with a shine and its overall and position ratings count up, then the XP it earned (and a level-up, if it crossed one).
 - **Card**: ratings, scouting note, the cleaned card, your original photo and the back, adjust crop, remove.
-- **Play**: pick Lineup game or Draft Duel, then NFL or NBA, the Binder Bot (easy/normal/hard) or a friend. A lineup game shows your default lineup and lets you swap cards for that game only. Your record and your games are below.
-- **Lineup**: your default team per league, opened from the Binder. A card in each spot (NFL: QB, RB, Receiver, FLEX, Defense; NBA: PG, SG, SF, PF, C) and up to 5 on the bench. An open spot goes to the best bench card who fits, or a walk-on rated 40. Lineup games need at least 3 of your cards in the lineup.
-- **Game**: accept an invite; in a Draft Duel bring your cards and snake draft five; then the final score, XP earned, by quarter, MVP, recap, key plays and box score.
-- **You**: your level and XP, add friends by username, requests, sign out, delete account.
+- **Play**: pick Lineup game or Draft Duel, then NFL, NBA, MLB or NHL, the Binder Bot (easy/normal/hard) or a friend. A lineup game shows your default lineup and its team chemistry, and lets you swap cards for that game only. Your record and your games are below.
+- **Lineup**: your default team per league, opened from the Binder. A card in each spot (NFL: QB, RB, Receiver, FLEX, Defense; NBA: PG, SG, SF, PF, C; MLB: Pitcher, Catcher, Infield, Outfield, DH; NHL: Center, Wing, Defense, Skater, Goalie) and up to 5 on the bench. An open spot goes to the best bench card who fits, or a walk-on rated 40. Lineup games need at least 3 of your cards in the lineup. A team chemistry line shows the bonus from cards on the same team or from the same year.
+- **Game**: accept an invite; in a Draft Duel bring your cards and snake draft five; then the final score, XP earned, the line score (quarters, innings or periods), MVP, recap, key plays, box score and any trophy it unlocked. While it plays, the scoreboard fits the sport: a clock for football and basketball, innings with outs and the bases for baseball, periods, overtime and a shootout for hockey.
+- **You**: your level and XP, your trophy case (the newest trophies and how many you have), add friends by username, requests, sign out, delete account.
+- **Trophy case**: every trophy, grouped by wins, your cards, your binder and each sport. Locked ones are grey with their challenge (and a progress bar for counts like 25 wins); earned ones are in bronze, silver, gold or platinum with the date.
 - **Tab bar**: the system tab bar (`expo-router/native-tabs`). Liquid Glass on iOS 26 and later, frosted on older iOS, Material on Android. Tab pages use `tab` on `Screen` (or `tabScroll`) so they scroll under it.
 
 ## Run it

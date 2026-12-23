@@ -1,15 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { CardTile } from '../../../components/CardTile';
+import { LeagueIcon } from '../../../components/LeagueIcon';
 import { teamOverall } from '../../../components/LineupParts';
 import { Button, Empty, ErrorText, Screen, Segmented, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space, tierColor } from '../../../lib/theme';
-import type { Card, CardLimit, Lineup } from '../../../lib/types';
+import { PLAY_LEAGUES, type Card, type CardLimit, type Lineup, type PlayLeague } from '../../../lib/types';
 
-type Filter = 'all' | 'NFL' | 'NBA' | 'OTHER';
+type Filter = 'all' | PlayLeague | 'OTHER';
 type Sort = 'recent' | 'overall' | 'player';
 
 const SORTS: { value: Sort; label: string }[] = [
@@ -45,17 +45,17 @@ export default function Binder() {
         <Text style={s.full}>Your binder is full. Premium will raise the limit when it arrives. Deleting a card frees a spot.</Text>
       ) : null}
       <Text style={s.lineupsLabel}>Default lineups</Text>
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 18 }}>
-        <LineupCard league="NFL" />
-        <LineupCard league="NBA" />
+      <View style={s.lineups}>
+        {PLAY_LEAGUES.map((l) => (
+          <LineupCard key={l} league={l} />
+        ))}
       </View>
       <Segmented<Filter>
         value={filter}
         onChange={setFilter}
         options={[
           { value: 'all', label: 'All' },
-          { value: 'NFL', label: 'NFL' },
-          { value: 'NBA', label: 'NBA' },
+          ...PLAY_LEAGUES.map((l) => ({ value: l, label: l })),
           { value: 'OTHER', label: 'Other' },
         ]}
       />
@@ -89,7 +89,7 @@ export default function Binder() {
             <Empty
               icon="albums-outline"
               title={filter === 'all' ? 'Your binder is empty' : 'Nothing here yet'}
-              body={filter === 'all' ? 'Scan a card to add it. Every NFL and NBA card gets its own ratings.' : 'Cards you scan for this league show up here.'}
+              body={filter === 'all' ? 'Scan a card to add it. Every NFL, NBA, MLB and NHL card gets its own ratings.' : 'Cards you scan for this league show up here.'}
               action={<Button title="Scan a card" icon="scan" onPress={() => router.navigate('/scan')} />}
             />
           )
@@ -100,14 +100,14 @@ export default function Binder() {
 }
 
 /** Your default lineup for one sport. Every lineup game starts with it. */
-function LineupCard({ league }: { league: 'NFL' | 'NBA' }) {
+function LineupCard({ league }: { league: PlayLeague }) {
   const { data } = useApi<Lineup>(`/lineups/${league}`);
   const ovr = data ? teamOverall(data.starters.map((sl) => sl.playsToday)) : 0;
   const filled = data ? data.starters.filter((sl) => sl.playsToday).length : 0;
   return (
     <Pressable onPress={() => router.push(`/lineup/${league}`)} style={({ pressed }) => [s.lineup, pressed && { opacity: 0.85 }]}>
       <View style={s.lineupTop}>
-        <Ionicons name={league === 'NFL' ? 'american-football' : 'basketball'} size={18} color={colors.gold} />
+        <LeagueIcon league={league} size={18} color={colors.gold} />
         <Text style={s.lineupTitle}>{league}</Text>
         {data?.ready ? <Text style={[s.lineupOvr, { color: tierColor(ovr) }]}>{ovr}</Text> : null}
       </View>
@@ -121,7 +121,8 @@ function LineupCard({ league }: { league: 'NFL' | 'NBA' }) {
 const s = StyleSheet.create({
   full: { color: colors.gold, marginTop: -4, marginBottom: 12, lineHeight: 19 },
   lineupsLabel: { color: colors.textDim, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 },
-  lineup: { flex: 1, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 },
+  lineups: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
+  lineup: { flexBasis: '47%', flexGrow: 1, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 },
   lineupTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineupTitle: { color: colors.text, fontWeight: '900', fontSize: 16, flex: 1 },
   lineupOvr: { fontWeight: '900', fontSize: 18, fontVariant: ['tabular-nums'] },

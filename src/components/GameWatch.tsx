@@ -21,6 +21,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CARD_RATIO, colors, radius, space, tierColor } from '../lib/theme';
 import type { FeedEvent, Game, PoolCard, Side } from '../lib/types';
+import { hasClock, periodName } from '../lib/periods';
 import { saveWatch, watchProgress } from '../lib/watch';
 import { CardArt } from './CardArt';
 import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from './TraitBadges';
@@ -38,29 +39,12 @@ export function watched(game: Game) {
   return watchProgress(game.id)?.done ?? false;
 }
 
-function periodShape(league: string, regulation: number) {
-  const q = regulation / 4;
-  const ot = league === 'NFL' ? 600 : 300;
-  return (t: number) => {
-    const x = Math.max(0, t - 1e-6);
-    if (x < regulation) {
-      const p = Math.min(4, Math.floor(x / q) + 1);
-      return { period: p, clock: Math.max(0, q - (t - (p - 1) * q)) };
-    }
-    const k = Math.floor((x - regulation) / ot) + 1;
-    return { period: 4 + k, clock: Math.max(0, ot - (t - regulation - (k - 1) * ot)) };
-  };
-}
-
-const periodName = (league: string, p: number) =>
-  p <= 4 ? (league === 'NFL' || league === 'NBA' ? `Q${p}` : `P${p}`) : p === 5 ? 'OT' : `${p - 4}OT`;
-
 const clockText = (secs: number) => {
   const s = Math.ceil(secs);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const BIG = /TOUCHDOWN|INTERCEPT|BLOCKED|three|3-pointer|dunk|slam|FUMBLE|SACK|buzzer/i;
+const BIG = /TOUCHDOWN|INTERCEPT|BLOCKED|three|3-pointer|dunk|slam|FUMBLE|SACK|buzzer|HOME RUN|GRAND SLAM|WALK-OFF|GOAL|hat trick/i;
 const isHighlight = (e: FeedEvent) => e.kind === 'big' || e.kind === 'turnover' || (e.kind === 'score' && BIG.test(e.text));
 
 /**
@@ -73,7 +57,6 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
   const reg = r.regulationSeconds!;
   const total = r.gameSeconds || feed[feed.length - 1].elapsed;
   const gamePerReal = reg / WATCH_SECONDS;
-  const shape = useMemo(() => periodShape(game.league, reg), [game.league, reg]);
   const reduce = useReducedMotion();
   const you = game.yourSide;
   const them: Side = you === 'Home' ? 'Away' : 'Home';
@@ -121,7 +104,7 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
     const fresh = feed.slice(buzzed.current, shown);
     buzzed.current = shown;
     if (fresh.length > 4) return; // skipping, not watching
-    const e = fresh.find(isHighlight) ?? fresh.find((x) => x.kind === 'score' && game.league === 'NFL');
+    const e = fresh.find(isHighlight) ?? fresh.find((x) => x.kind === 'score' && game.league !== 'NBA');
     if (e) {
       const style = isHighlight(e) ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium;
       Haptics.impactAsync(style).catch(() => {});
@@ -150,7 +133,7 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
         theirs += dh;
       }
     }
-    const scale = game.league === 'NFL' ? 14 : 12;
+    const scale = game.league === 'NFL' ? 14 : game.league === 'MLB' ? 3 : game.league === 'NHL' ? 2 : 12;
     return Math.max(-1, Math.min(1, (mine - theirs) / scale));
   }, [shown, t, feed, reg, you, game.league]);
 
@@ -171,7 +154,10 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
   }, [shown, feed]);
   const active = spot >= 0 ? feed[spot].poolCardId : null;
 
-  const { period, clock } = t >= total ? { period: last.period, clock: 0 } : shape(t);
+  // The clock runs down from the last play shown, and never past the next one.
+  const next = shown < feed.length && feed[shown].period === last.period ? feed[shown] : null;
+  const period = last.period;
+  const clock = t >= total ? 0 : Math.max(next?.clock ?? 0, last.clock - (t - last.elapsed));
   const yourScore = you === 'Home' ? last.homeScore : last.awayScore;
   const theirScore = you === 'Home' ? last.awayScore : last.homeScore;
 
@@ -195,6 +181,8 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
         league={game.league}
         period={period}
         clock={clock}
+        outs={last.outs ?? null}
+        bases={last.bases ?? null}
         you={yourScore}
         them={theirScore}
         themName={game.opponentName}
@@ -241,6 +229,8 @@ function Scoreboard({
   league,
   period,
   clock,
+  outs,
+  bases,
   you,
   them,
   themName,
@@ -250,6 +240,8 @@ function Scoreboard({
   league: string;
   period: number;
   clock: number;
+  outs: number | null;
+  bases: number | null;
   you: number;
   them: number;
   themName: string;
@@ -276,7 +268,11 @@ function Scoreboard({
         </View>
         <View style={s.boardMid}>
           <Text style={[s.period, final && { color: colors.gold }]}>{final ? 'FINAL' : periodName(league, period)}</Text>
-          {!final ? <Text style={s.clock}>{clockText(clock)}</Text> : null}
+          {final ? null : league === 'MLB' ? (
+            <Diamond outs={outs ?? 0} bases={bases ?? 0} />
+          ) : hasClock(league, period) ? (
+            <Text style={s.clock}>{clockText(clock)}</Text>
+          ) : null}
         </View>
         <View style={s.boardSide}>
           <Text style={[s.boardName, { color: colors.gold }]}>You</Text>
@@ -290,6 +286,25 @@ function Scoreboard({
       <View style={s.momentumLabels}>
         <Text style={s.momentumText}>{momentum < -0.35 ? `${themName} on a run` : ' '}</Text>
         <Text style={[s.momentumText, { color: colors.gold }]}>{momentum > 0.35 ? 'You have the momentum' : ' '}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Baseball: runners on base and outs, in place of a clock. */
+function Diamond({ outs, bases }: { outs: number; bases: number }) {
+  const base = (on: boolean, style: object) => <View style={[s.base, style, on && s.baseOn]} />;
+  return (
+    <View style={{ alignItems: 'center', marginTop: 4 }}>
+      <View style={s.diamond}>
+        {base((bases & 2) !== 0, { top: 0, left: 11 })}
+        {base((bases & 4) !== 0, { top: 11, left: 0 })}
+        {base((bases & 1) !== 0, { top: 11, left: 22 })}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 4, marginTop: 4 }}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={[s.out, i < Math.min(outs, 3) && s.outOn]} />
+        ))}
       </View>
     </View>
   );
@@ -466,7 +481,8 @@ const Feed = memo(function Feed({
           <Animated.View key={i} entering={i === shown - 1 ? FadeInDown.duration(260) : undefined} style={[s.row, (e.kind === 'period' || e.kind === 'final') && s.rowBreak]}>
             <View style={[s.marker, { backgroundColor: marker }]} />
             <Text style={s.rowTime}>
-              {periodName(league, e.period)} {clockText(e.clock)}
+              {periodName(league, e.period, true)}
+              {hasClock(league, e.period) ? ` ${clockText(e.clock)}` : ''}
             </Text>
             <View style={{ flex: 1 }}>
               <Text style={[s.rowText, (e.kind === 'score' || isHighlight(e)) && { color: colors.text, fontWeight: '700' }]}>{e.text}</Text>
@@ -532,6 +548,11 @@ const s = StyleSheet.create({
   boardMid: { alignItems: 'center', width: 92 },
   period: { color: colors.textDim, fontWeight: '900', letterSpacing: 1.5, fontSize: 13 },
   clock: { color: colors.text, fontWeight: '900', fontSize: 24, fontVariant: ['tabular-nums'], marginTop: 2 },
+  diamond: { width: 32, height: 22 },
+  base: { position: 'absolute', width: 10, height: 10, borderWidth: 1.5, borderColor: colors.textMuted, transform: [{ rotate: '45deg' }] },
+  baseOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  out: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: colors.textMuted },
+  outOn: { backgroundColor: colors.red, borderColor: colors.red },
   score: { color: colors.text, fontSize: 44, fontWeight: '900', fontVariant: ['tabular-nums'] },
   momentum: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, marginTop: 10, overflow: 'hidden' },
   momentumFill: { position: 'absolute', top: 0, bottom: 0 },

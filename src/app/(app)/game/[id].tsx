@@ -2,12 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { CardTile } from '../../../components/CardTile';
 import { FloatingBar, FLOATING_BAR_SPACE } from '../../../components/FloatingBar';
 import { canWatch, GameWatch, watched } from '../../../components/GameWatch';
 import { CardArt } from '../../../components/CardArt';
+import { LeagueIcon } from '../../../components/LeagueIcon';
+import { ChemistryRow } from '../../../components/LineupParts';
+import { TrophyBadge } from '../../../components/Trophies';
 import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from '../../../components/TraitBadges';
 import { XpBurst } from '../../../components/Level';
 import { useAuth } from '../../../lib/auth';
@@ -15,6 +18,7 @@ import { Button, Empty, ErrorText, OverallBadge, Panel, Pill, Screen } from '../
 import { api } from '../../../lib/api';
 import { gameStatusLine, isOpen } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
+import { boxColumns, periodName } from '../../../lib/periods';
 import { forgetWatch } from '../../../lib/watch';
 import { CARD_RATIO, colors, radius, space, tierColor } from '../../../lib/theme';
 import type { Card, Game, PoolCard, Side, User, XpGain } from '../../../lib/types';
@@ -77,7 +81,7 @@ export default function GameScreen() {
     <Screen scroll edges={['bottom']} contentStyle={draftBar || nominateBar ? { paddingBottom: FLOATING_BAR_SPACE + space(6) } : undefined}>
       <Stack.Screen options={{ title }} />
       <View style={s.header}>
-        <Ionicons name={game.league === 'NFL' ? 'american-football' : 'basketball'} size={18} color={colors.gold} />
+        <LeagueIcon league={game.league} size={18} color={colors.gold} />
         <Text style={s.headerText}>
           {game.league} · You vs {game.opponentName}
           {game.difficulty ? ` (${game.difficulty})` : ''}
@@ -380,7 +384,13 @@ function Result({ game, onReplay }: { game: Game; onReplay?: () => void }) {
   const theirPeriods = youHome ? r.awayByPeriod : r.homeByPeriod;
   const banner = game.outcome === 'win' ? 'Victory' : game.outcome === 'loss' ? 'Defeat' : 'Tie game';
   const bannerColor = game.outcome === 'win' ? colors.gold : game.outcome === 'loss' ? colors.red : colors.textDim;
-  const periodLabel = (i: number) => (i < 4 ? `Q${i + 1}` : `OT${i - 3 > 1 ? i - 3 : ''}`);
+  const columns = boxColumns(game.league, Math.max(r.homeByPeriod.length, r.awayByPeriod.length));
+  const baseball = game.league === 'MLB';
+  const cell = baseball ? { width: 24 } : null;
+  // Baseball: the home team skips the bottom of the last inning when it's already ahead.
+  const pad = (ps: number[]) => [...ps.map(String), ...Array(columns.length - ps.length).fill('X')];
+  const yourChem = youHome ? r.homeChemistry : r.awayChemistry;
+  const trophies = game.trophiesEarned ?? [];
 
   const lines = (side: Side) => r.playerStats.filter((p) => p.side === side).sort((a, b) => b.impact - a.impact);
 
@@ -405,31 +415,35 @@ function Result({ game, onReplay }: { game: Game; onReplay?: () => void }) {
 
       <Animated.View entering={FadeIn.delay(300)}>
         <Panel style={{ marginTop: 16 }}>
-          <View style={s.periodRow}>
-            <Text style={[s.periodCell, s.periodName]} />
-            {yourPeriods.map((_, i) => (
-              <Text key={i} style={[s.periodCell, s.periodHead]}>
-                {periodLabel(i)}
-              </Text>
-            ))}
-            <Text style={[s.periodCell, s.periodHead]}>T</Text>
-          </View>
-          {[
-            { name: 'You', ps: yourPeriods, total: you },
-            { name: game.opponentName, ps: theirPeriods, total: them },
-          ].map((row) => (
-            <View key={row.name} style={s.periodRow}>
-              <Text style={[s.periodCell, s.periodName]} numberOfLines={1}>
-                {row.name}
-              </Text>
-              {row.ps.map((p, i) => (
-                <Text key={i} style={s.periodCell}>
-                  {p}
-                </Text>
+          <ScrollView horizontal={baseball} scrollEnabled={baseball} showsHorizontalScrollIndicator={false} contentContainerStyle={baseball ? { minWidth: '100%' } : { flex: 1 }}>
+            <View style={{ flex: 1 }}>
+              <View style={s.periodRow}>
+                <Text style={[s.periodCell, s.periodName]} />
+                {columns.map((c) => (
+                  <Text key={c} style={[s.periodCell, cell, s.periodHead]}>
+                    {c}
+                  </Text>
+                ))}
+                <Text style={[s.periodCell, cell, s.periodHead]}>{baseball ? 'R' : 'T'}</Text>
+              </View>
+              {[
+                { name: 'You', ps: yourPeriods, total: you },
+                { name: game.opponentName, ps: theirPeriods, total: them },
+              ].map((row) => (
+                <View key={row.name} style={s.periodRow}>
+                  <Text style={[s.periodCell, s.periodName, baseball && { minWidth: 70 }]} numberOfLines={1}>
+                    {row.name}
+                  </Text>
+                  {pad(row.ps).map((p, i) => (
+                    <Text key={i} style={[s.periodCell, cell]}>
+                      {p}
+                    </Text>
+                  ))}
+                  <Text style={[s.periodCell, cell, { color: colors.text, fontWeight: '900' }]}>{row.total}</Text>
+                </View>
               ))}
-              <Text style={[s.periodCell, { color: colors.text, fontWeight: '900' }]}>{row.total}</Text>
             </View>
-          ))}
+          </ScrollView>
         </Panel>
       </Animated.View>
 
@@ -438,6 +452,29 @@ function Result({ game, onReplay }: { game: Game; onReplay?: () => void }) {
           <Ionicons name="star" size={18} color={colors.bg} />
           <Text style={s.mvpText}>MVP · {r.mvpPlayer}</Text>
         </Animated.View>
+      ) : null}
+
+      {trophies.length ? (
+        <Animated.View entering={FadeInDown.delay(560)}>
+          <Text style={s.section}>{trophies.length === 1 ? 'Trophy unlocked' : `${trophies.length} trophies unlocked`}</Text>
+          <View style={{ gap: 8 }}>
+            {trophies.map((t) => (
+              <Pressable key={t.code} onPress={() => router.push('/trophies')} style={s.trophy}>
+                <TrophyBadge trophy={t} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.trophyName}>{t.name}</Text>
+                  <Text style={s.trophyLine}>{t.challenge}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </Animated.View>
+      ) : null}
+
+      {yourChem && yourChem.total > 0 ? (
+        <View style={{ marginTop: 16 }}>
+          <ChemistryRow chemistry={yourChem} />
+        </View>
       ) : null}
 
       {game.recap ? (
@@ -453,7 +490,7 @@ function Result({ game, onReplay }: { game: Game; onReplay?: () => void }) {
           <View style={{ gap: 10 }}>
             {r.keyPlays.map((p, i) => (
               <View key={i} style={s.play}>
-                <Text style={[s.playQ, { color: p.side === game.yourSide ? colors.gold : colors.textMuted }]}>{periodLabel(p.period - 1)}</Text>
+                <Text style={[s.playQ, { color: p.side === game.yourSide ? colors.gold : colors.textMuted }]}>{periodName(game.league, p.period, true)}</Text>
                 <Text style={s.playText}>{p.text}</Text>
                 <Text style={s.playScore}>
                   {youHome ? p.homeScore : p.awayScore}-{youHome ? p.awayScore : p.homeScore}
@@ -558,6 +595,9 @@ const s = StyleSheet.create({
   mvpText: { color: colors.bg, fontWeight: '900' },
   recap: { color: colors.text, lineHeight: 23, fontSize: 15 },
   play: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  trophy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: '#1F1A10', borderWidth: 1, borderColor: colors.goldDeep },
+  trophyName: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  trophyLine: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   playQ: { width: 32, fontWeight: '800', fontSize: 12, marginTop: 2 },
   playText: { color: colors.textDim, flex: 1, lineHeight: 20 },
   playScore: { color: colors.textMuted, fontVariant: ['tabular-nums'], fontSize: 12, marginTop: 2 },
