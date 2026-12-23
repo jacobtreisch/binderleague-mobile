@@ -6,7 +6,7 @@ It talks to the Binder League API (`binderleague-api`).
 
 ## Screens
 
-- **Sign in / register**: email and password, Sign in with Apple (iOS), Google (when its client IDs are set).
+- **Sign in / register**: email and password, or Sign in with Apple (iOS). **Forgot password** emails a 6-digit code to set a new one.
 - **Binder**: every card you own, filter by NFL / NBA / Other, sort by newest, best or name. Cards from other leagues show "Game mode not supported yet".
 - **Scan**: take or pick a photo of the card front. The API reads it with Claude, finds the card's corners, and straightens it. If it isn't sure, the review screen asks for a photo of the back.
 - **Check the details**: fix anything it got wrong (player, year, brand, set, card number, parallel, serial number, rookie, auto, patch, league), adjust the crop, then add it.
@@ -24,7 +24,7 @@ cp .env.example .env      # set EXPO_PUBLIC_API_URL
 npx expo start
 ```
 
-Expo Go works for everything except Google sign-in. Google needs a development build:
+Everything works in Expo Go, Apple sign-in included (the API accepts Expo Go's `host.exp.Exponent` until you take it out of `Apple__ClientIds`). A development build also works:
 
 ```bash
 npx eas build --profile development --platform ios   # or android
@@ -34,23 +34,23 @@ To point at an API on your computer from a phone, use your computer's LAN addres
 
 ## Settings
 
+Set the same way as Trope Shelf: `app.config.ts` reads env vars into the app's config, and `src/lib/config.ts` reads them back.
+
 | Variable | What it is |
 | --- | --- |
-| `EXPO_PUBLIC_API_URL` | The API's base URL, no trailing slash. |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google OAuth **web** client ID. Optional: blank hides the Google button. The API must list the same ID. |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google OAuth **iOS** client ID. |
-| `GOOGLE_IOS_URL_SCHEME` | The reversed iOS client ID (`com.googleusercontent.apps....`). Needed at build time for Google on iOS. |
+| `EXPO_PUBLIC_API_URL` | The API's base URL. Defaults to `https://api.binderleague.com`. A plain `http://` address (for testing) also turns on the iOS and Android settings that allow it. |
 
 `EXPO_PUBLIC_` values are built into the app, so never put a secret in one. For EAS builds, set them as EAS environment variables.
 
-Bundle ID / package is `com.binderleague`. Apple sign-in needs the "Sign in with Apple" capability on that App ID; the API's `SocialAuth__AppleAudiences__0` must match the bundle ID.
+Bundle ID / package is `com.binderleague`. Apple sign-in needs the "Sign in with Apple" capability on that App ID; the API's `Apple__ClientIds` must include the bundle ID (it does by default).
 
 ## Code map
 
 - `src/app/`: screens (expo-router). `(auth)` is signed-out, `(app)` is signed-in, `(app)/(tabs)` is the tab bar.
 - `src/components/`: shared UI, `CardReveal` (the add-card animation), `CornerEditor` (drag-the-corners crop), `CardTile`, `RatingBars`.
 - `src/lib/api.ts`: fetch wrapper with token refresh. Tokens live in SecureStore.
-- `src/lib/auth.tsx`: sign-in state and providers.
+- `src/lib/auth.tsx`: sign-in state, Apple sign-in and password reset.
+- `src/lib/config.ts`: settings from `app.config.ts`.
 
 The app icon and splash are Expo's placeholders for now.
 

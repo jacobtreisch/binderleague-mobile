@@ -35,6 +35,9 @@ export default function SignIn() {
         <View style={{ marginTop: 32 }}>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" onSubmitEditing={submit} />
+          <Link href="/forgot-password" style={s.forgot}>
+            Forgot password?
+          </Link>
           <ErrorText message={error} />
           <Button title="Sign in" onPress={submit} loading={busy} style={{ marginTop: 8 }} />
           <View style={{ marginTop: 12 }}>
@@ -56,4 +59,5 @@ const s = StyleSheet.create({
   tagline: { color: colors.textDim, fontSize: 17, textAlign: 'center', marginTop: 10 },
   switch: { color: colors.textDim, textAlign: 'center', marginTop: 24, fontSize: 15 },
   link: { color: colors.gold, fontWeight: '700' },
+  forgot: { color: colors.textDim, fontWeight: '600', alignSelf: 'flex-end', marginTop: -4, marginBottom: 8 },
 });

@@ -1,8 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
+import { config } from './config';
 import type { AuthResponse } from './types';
 
-/** Set EXPO_PUBLIC_API_URL, e.g. https://api.binderleague.com */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+/** From EXPO_PUBLIC_API_URL (see src/lib/config.ts). */
+export const API_URL = config.apiUrl;
 
 const ACCESS_KEY = 'bl.access';
 const REFRESH_KEY = 'bl.refresh';

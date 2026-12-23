@@ -1,9 +1,16 @@
 import type { ExpoConfig } from 'expo/config';
 
-// Google sign-in on iOS needs the "reversed" iOS client ID as a URL scheme,
-// e.g. com.googleusercontent.apps.1234-abcd. Set it in EAS (or .env) as
-// GOOGLE_IOS_URL_SCHEME. Without it, the Google button is hidden on iOS.
-const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+// Everything that changes between your machine, the test server and a release comes from env vars.
+// Copy .env.example to .env and fill it in. Only EXPO_PUBLIC_* values end up inside the app.
+// Defaults to the live API so cloud builds agree on it without any setup.
+const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.binderleague.com';
+
+// Plain http (a bare server IP or your computer) is blocked by iOS and Android unless we opt out.
+// This is for testing only: before a store release the API needs HTTPS on a domain.
+const allowHttp = apiUrl.startsWith('http://');
+
+// The app's id in the App Store and Play Store. It can't change once the app is in App Store Connect.
+const appId = 'com.binderleague';
 
 const config: ExpoConfig = {
   name: 'Binder League',
@@ -15,15 +22,16 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'dark',
   backgroundColor: '#0A0C11',
   ios: {
-    bundleIdentifier: 'com.binderleague',
+    bundleIdentifier: appId,
     supportsTablet: false,
     usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      ...(allowHttp ? { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } : {}),
     },
   },
   android: {
-    package: 'com.binderleague',
+    package: appId,
     adaptiveIcon: {
       backgroundColor: '#0A0C11',
       foregroundImage: './assets/android-icon-foreground.png',
@@ -56,15 +64,13 @@ const config: ExpoConfig = {
         backgroundColor: '#0A0C11',
       },
     ],
-    ...(googleIosUrlScheme
-      ? ([['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosUrlScheme }]] as [string, unknown][])
-      : []),
+    ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
   ],
   experiments: {
     typedRoutes: false,
   },
   extra: {
-    googleIosReady: Boolean(googleIosUrlScheme),
+    apiUrl,
   },
 };
 
