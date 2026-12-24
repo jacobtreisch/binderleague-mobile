@@ -6,7 +6,7 @@ import { LeagueIcon } from '../../../components/LeagueIcon';
 import { teamOverall } from '../../../components/LineupParts';
 import { Button, Empty, ErrorText, Screen, Segmented, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { useApi } from '../../../lib/hooks';
-import { colors, radius, space, tierColor } from '../../../lib/theme';
+import { colors, radius, space, tierColor, themed } from '../../../lib/theme';
 import { PLAY_LEAGUES, type Card, type CardLimit, type Lineup, type PlayLeague } from '../../../lib/types';
 
 type Filter = 'all' | PlayLeague | 'OTHER';
@@ -118,7 +118,7 @@ function LineupCard({ league }: { league: PlayLeague }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   full: { color: colors.gold, marginTop: -4, marginBottom: 12, lineHeight: 19 },
   lineupsLabel: { color: colors.textDim, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 },
   lineups: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
@@ -130,4 +130,4 @@ const s = StyleSheet.create({
   sorts: { flexDirection: 'row', gap: 18, marginTop: 14, marginBottom: 10 },
   sort: { color: colors.textMuted, fontWeight: '700', fontSize: 14 },
   sortOn: { color: colors.gold },
-});
+}));

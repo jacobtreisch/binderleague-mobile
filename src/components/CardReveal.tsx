@@ -17,7 +17,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { mediaUrl } from '../lib/api';
-import { CARD_RATIO, colors, radius, tierColor, tierName } from '../lib/theme';
+import { CARD_RATIO, colors, radius, tierColor, tierName, themed } from '../lib/theme';
 import type { Card } from '../lib/types';
 import { cardSubtitle } from './CardTile';
 import { CountUp, RatingBars } from './RatingBars';
@@ -178,7 +178,7 @@ export function CardReveal({ card }: { card: Card }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   face: {
     position: 'absolute',
     borderRadius: radius.lg,
@@ -216,4 +216,4 @@ const s = StyleSheet.create({
   unsupported: { marginTop: 24, padding: 16, borderRadius: radius.md, backgroundColor: colors.surface, alignSelf: 'stretch' },
   unsupportedTitle: { color: colors.text, fontWeight: '800', fontSize: 17, textAlign: 'center' },
   unsupportedBody: { color: colors.textDim, textAlign: 'center', marginTop: 6, lineHeight: 20 },
-});
+}));

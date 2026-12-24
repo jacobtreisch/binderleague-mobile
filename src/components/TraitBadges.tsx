@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { ComponentProps } from 'react';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import type { CardTraits, Tier } from '../lib/types';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -21,7 +21,9 @@ export const TRAIT_STYLE = {
 } as const;
 
 export const TIER_COLOR: Record<Tier, string> = {
-  common: colors.border,
+  get common() {
+    return colors.border;
+  },
   rare: '#4FD1C5',
   epic: '#B392F0',
   legendary: '#FF9F5A',
@@ -171,7 +173,7 @@ function BoostRow({ trait, label, value }: { trait: string; label: string; value
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   badge: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 6 },
   sheen: { position: 'absolute', top: '-30%', bottom: '-30%', width: '45%', left: '28%' },
@@ -180,4 +182,4 @@ const s = StyleSheet.create({
   boostLabel: { color: colors.text, flex: 1, fontWeight: '600' },
   boostValue: { fontWeight: '900', fontSize: 15 },
   capped: { color: colors.textMuted, fontSize: 12, marginLeft: 34 },
-});
+}));

@@ -14,7 +14,7 @@ import {
   type CardCapture,
 } from '../../modules/card-camera';
 import { getPhoto } from '../lib/photos';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, themed } from '../lib/theme';
 import type { CardLimit } from '../lib/types';
 import { BinderFull } from './BinderFull';
 
@@ -262,7 +262,7 @@ function Notice({
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,12,17,0.45)' },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0 },
@@ -336,4 +336,4 @@ const s = StyleSheet.create({
   noticeBody: { color: colors.textDim, textAlign: 'center', lineHeight: 20 },
   noticeButton: { marginTop: 8, backgroundColor: colors.gold, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 999 },
   noticeButtonText: { color: colors.bg, fontWeight: '800' },
-});
+}));
