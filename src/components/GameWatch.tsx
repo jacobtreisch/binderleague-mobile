@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -23,6 +23,7 @@ import { CARD_RATIO, colors, radius, space, tierColor } from '../lib/theme';
 import type { FeedEvent, Game, PoolCard, Side } from '../lib/types';
 import { hasClock, periodName } from '../lib/periods';
 import { saveWatch, watchProgress } from '../lib/watch';
+import { endLiveGame, showLiveGame } from '../lib/widgets';
 import { CardArt } from './CardArt';
 import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from './TraitBadges';
 
@@ -89,6 +90,31 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
       saveWatch(game.id, tRef.current, tRef.current >= total);
     };
   }, [game.id, total]);
+
+  // The Home Screen widget plays along while you watch, and goes back to your next game when you leave.
+  useEffect(() => {
+    showLiveGame(game, phase === 'final' ? total : tRef.current, speed);
+  }, [game, phase, speed, total]);
+  useEffect(() => () => endLiveGame(game.id), [game.id]);
+
+  // Playback keeps going while the app is in the background (the widget did), so catch up on return.
+  useEffect(() => {
+    let away: number | null = null;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        away ??= Date.now();
+        return;
+      }
+      if (away === null) return;
+      const gone = (Date.now() - away) / 1000;
+      away = null;
+      if (phase !== 'live') return;
+      const next = Math.min(total, tRef.current + gone * speed * gamePerReal);
+      setT(next);
+      showLiveGame(game, next, speed);
+    });
+    return () => sub.remove();
+  }, [game, phase, speed, total, gamePerReal]);
 
   const shown = useMemo(() => {
     let n = 0;

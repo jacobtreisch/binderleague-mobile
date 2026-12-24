@@ -16,6 +16,7 @@ import { XpBurst } from '../../../components/Level';
 import { useAuth } from '../../../lib/auth';
 import { Button, Empty, ErrorText, OverallBadge, Panel, Pill, Screen } from '../../../components/ui';
 import { api } from '../../../lib/api';
+import { refreshWidgets } from '../../../lib/widgets';
 import { gameStatusLine, isOpen } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
 import { boxColumns, periodName } from '../../../lib/periods';
@@ -47,6 +48,7 @@ export default function GameScreen() {
     try {
       const next = await api<Game>(`/games/${id}/${path}`, { body: body ?? {} });
       setData(next);
+      refreshWidgets({ force: true }).catch(() => {});
       return next;
     } catch (e) {
       setError((e as Error).message);

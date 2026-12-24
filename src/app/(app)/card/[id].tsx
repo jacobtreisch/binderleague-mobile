@@ -9,6 +9,7 @@ import { BoostList, FoilShimmer, TIER_COLOR, TraitBadges } from '../../../compon
 import { RatingBars } from '../../../components/RatingBars';
 import { Button, ErrorText, OverallBadge, Panel, Screen, Segmented } from '../../../components/ui';
 import { api, mediaUrl } from '../../../lib/api';
+import { refreshWidgets } from '../../../lib/widgets';
 import { useApi } from '../../../lib/hooks';
 import { CARD_RATIO, colors, radius, tierColor, tierName } from '../../../lib/theme';
 import { LEAGUE_NAMES, type Card } from '../../../lib/types';
@@ -96,6 +97,7 @@ export default function CardDetail() {
           setBusy(true);
           try {
             await api(`/cards/${card.id}`, { method: 'DELETE' });
+            refreshWidgets({ force: true }).catch(() => {});
             router.back();
           } catch (e) {
             Alert.alert("Couldn't remove it", (e as Error).message);

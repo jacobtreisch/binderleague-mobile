@@ -17,6 +17,7 @@ It talks to the Binder League API (`binderleague-api`).
 - **Game**: accept an invite; in a Draft Duel bring your cards and snake draft five; then the final score, XP earned, the line score (quarters, innings or periods), MVP, recap, key plays, box score and any trophy it unlocked. While it plays, the scoreboard fits the sport: a clock for football and basketball, innings with outs and the bases for baseball, periods, overtime and a shootout for hockey.
 - **You**: your level and XP, your trophy case (the newest trophies and how many you have), add friends by username, requests, sign out, delete account.
 - **Trophy case**: every trophy, grouped by wins, your cards, your binder and each sport. Locked ones are grey with their challenge (and a progress bar for counts like 25 wins); earned ones are in bronze, silver, gold or platinum with the date.
+- **Home Screen widgets (iPhone)**: **Card of the Day** shows one card from your binder each day, the same card all day and a new one at midnight, with its picture, overall, tier, badges (grade, RC, AUTO, PATCH, serial number) and, in the large size, its top five ratings. Small, medium and large. **Your next game** shows, most pressing first: a friend's challenge, your pick in a draft, a finished game you haven't watched yet (no spoiler), a game waiting on a friend, then your last result. While you watch a game the widget shows it live and the score keeps moving with playback. Small and medium. Tapping either opens that card or game.
 - **Tab bar**: the system tab bar (`expo-router/native-tabs`). Liquid Glass on iOS 26 and later, frosted on older iOS, Material on Android. Tab pages use `tab` on `Screen` (or `tabScroll`) so they scroll under it.
 
 ## Run it
@@ -35,6 +36,17 @@ npx expo start --dev-client
 ```
 
 EAS asks you to register the iPhone the first time (it sends you a link to install a profile). After that, open the Binder League dev app instead of Expo Go and it loads your JavaScript the same way. You only need a new build when native code or native packages change.
+
+### Widgets
+
+The widgets need the same development build (or a store build); Expo Go has no widgets. To try them:
+
+1. Build and install the dev app as above (the first build with widgets adds a widget extension and the app group `group.com.binderleague`, so EAS may ask to set up their capabilities and profiles; say yes).
+2. Open Binder League once and sign in, so it can hand the widgets their first timeline.
+3. On the Home Screen, touch and hold an empty spot, tap **Edit** then **Add Widget**, search for Binder League, and add **Card of the Day** or **Your next game** in the size you like.
+4. Start or open a finished game and watch it: the Next game widget follows the score.
+
+Widgets can't use the network, so the app does the work in `src/lib/widgets.ts`: it works out what each widget shows and saves a timeline in the app group. It refreshes when the app opens or comes back to the front, after you add or remove a card or play, and in the background through `expo-background-task` when iOS allows it (iOS picks the times, often while charging, so it isn't on a schedule). The card picture is saved in the app group at about 400 pixels wide, since widgets have little memory. The layouts are in `src/widgets/`; each one runs inside the widget, so it can only use Expo UI's SwiftUI components and plain JavaScript.
 
 The live camera is a local Expo module in `modules/card-camera` (Swift, AVFoundation and Apple's Vision rectangle finder). Autolinking picks it up from `modules/`.
 
@@ -57,7 +69,8 @@ Bundle ID / package is `com.binderleague`. Apple sign-in needs the "Sign in with
 - `src/app/`: screens (expo-router). `(auth)` is signed-out, `(app)` is signed-in, `(app)/(tabs)` is the tab bar.
 - `src/components/`: shared UI, `CardReveal` (the add-card animation), `CornerEditor` (drag-the-corners crop), `CardTile`, `RatingBars`, `LiveScan` (the live camera screen), `LineupParts` (lineup rows and the card picker), `CardArt` (a card's picture in a game, or clean art when there's no photo).
 - `modules/card-camera/`: the native live camera (iOS).
-- `src/lib/api.ts`: fetch wrapper with token refresh. Tokens live in SecureStore.
+- `src/widgets/`: the two Home Screen widget layouts. `src/lib/widgets.ts` picks what they show and keeps them fresh; `src/lib/widgetTask.ts` is the background refresh.
+- `src/lib/api.ts`: fetch wrapper with token refresh. Tokens live in SecureStore, readable after the phone's first unlock so the background refresh can sign in.
 - `src/lib/auth.tsx`: sign-in state, Apple sign-in and password reset.
 - `src/lib/config.ts`: settings from `app.config.ts`.
 

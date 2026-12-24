@@ -6,6 +6,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { GradeFields, gradeForm, gradeInput, type GradeForm } from '../../../components/GradeFields';
 import { Button, ErrorText, Field, Panel, Screen, Toggle } from '../../../components/ui';
 import { api, mediaUrl, photoPart } from '../../../lib/api';
+import { refreshWidgets } from '../../../lib/widgets';
 import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
 import { getPhoto } from '../../../lib/photos';
@@ -122,6 +123,7 @@ export default function ReviewScan() {
         rememberGain(card.id, card.xp);
         if (user) setUser({ ...user, level: card.xp.level });
       }
+      refreshWidgets({ force: true }).catch(() => {});
       router.replace(`/reveal/${card.id}`);
     } catch (e) {
       setError((e as Error).message);

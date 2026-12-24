@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardPicker, ChemistryRow, slotNote, SpotRow, teamOverall, type PickTarget } from '../../../components/LineupParts';
 import { Button, ErrorText, Screen, Segmented } from '../../../components/ui';
 import { api } from '../../../lib/api';
+import { refreshWidgets } from '../../../lib/widgets';
 import { chemistryFor } from '../../../lib/chemistry';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space } from '../../../lib/theme';
@@ -99,6 +100,7 @@ export default function NewGame() {
           lineup: type === 'lineup' && swapped ? gameLineup() : null,
         },
       });
+      refreshWidgets({ force: true }).catch(() => {});
       router.replace(`/game/${game.id}`);
     } catch (e) {
       setError((e as Error).message);
