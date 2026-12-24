@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, themed } from '../lib/theme';
 import type { Trophy, TrophyCase, TrophyTier } from '../lib/types';
 
 export const TROPHY_TIER: Record<TrophyTier, [string, string]> = {
@@ -92,7 +92,7 @@ export function TrophyTile({ trophy }: { trophy: Trophy }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   badge: { alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
   locked: { backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.border, shadowOpacity: 0 },
   lock: { position: 'absolute', backgroundColor: colors.bgRaised, borderRadius: 999, padding: 3, borderWidth: 1, borderColor: colors.border },
@@ -103,7 +103,7 @@ const s = StyleSheet.create({
   shelfRow: { flexDirection: 'row', gap: 10 },
   shelfLine: { color: colors.textMuted, fontSize: 12 },
   tile: { flex: 1, alignItems: 'center', padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 },
-  tileOn: { borderColor: colors.goldDeep, backgroundColor: '#1F1A10' },
+  tileOn: { borderColor: colors.goldDeep, backgroundColor: colors.goldTint },
   tileName: { color: colors.text, fontWeight: '900', fontSize: 14, textAlign: 'center', marginTop: 6 },
   tileChallenge: { color: colors.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 16 },
   tileDate: { color: colors.gold, fontSize: 11, fontWeight: '800', marginTop: 4 },
@@ -111,4 +111,4 @@ const s = StyleSheet.create({
   tileProgress: { color: colors.textDim, fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 4 },
   bar: { height: 5, borderRadius: 3, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
   barFill: { height: 5, backgroundColor: colors.gold },
-});
+}));

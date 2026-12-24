@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { mediaUrl } from '../lib/api';
-import { colors, radius, space, tierColor } from '../lib/theme';
+import { colors, radius, space, tierColor, themed } from '../lib/theme';
 import type { Card, Chemistry, Lineup, LineupSlot, PlayLeague } from '../lib/types';
 import { LeagueIcon } from './LeagueIcon';
 import { CardTile } from './CardTile';
@@ -121,7 +121,7 @@ export function slotNote(slot: LineupSlot): string | null {
 /** The top of a lineup: the league, the team rating and a line on where it stands. */
 export function LineupHeader({ league, overall, title, line, ready }: { league: PlayLeague; overall: number; title: string; line: string; ready: boolean }) {
   return (
-    <LinearGradient colors={['#2A2112', '#161A24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
+    <LinearGradient colors={[colors.goldTint, colors.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.header}>
       <View style={s.headerIcon}>
         <LeagueIcon league={league} size={22} color={colors.bg} />
       </View>
@@ -241,7 +241,7 @@ export function whereInLineup(lineup: Lineup): Map<string, string> {
   return m;
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   thumb: { borderRadius: 6, backgroundColor: colors.surfaceHigh },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
   initials: { color: colors.goldDeep, fontWeight: '900', fontSize: 15 },
@@ -258,7 +258,7 @@ const s = StyleSheet.create({
     borderColor: colors.border,
     overflow: 'hidden',
   },
-  spotHighlight: { borderColor: colors.gold, backgroundColor: '#1F1A10' },
+  spotHighlight: { borderColor: colors.gold, backgroundColor: colors.goldTint },
   bar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
   codeBox: { width: 40, alignItems: 'center' },
   code: { color: colors.gold, fontWeight: '900', fontSize: 14, letterSpacing: 0.6 },
@@ -279,8 +279,8 @@ const s = StyleSheet.create({
   at: { color: colors.textMuted, fontSize: 11, marginTop: 4, textAlign: 'center' },
   help: { color: colors.textMuted, marginTop: 8, lineHeight: 19 },
   chem: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  chemOn: { borderColor: colors.goldDeep, backgroundColor: '#1F1A10' },
+  chemOn: { borderColor: colors.goldDeep, backgroundColor: colors.goldTint },
   chemIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   chemTitle: { color: colors.text, fontWeight: '800', fontSize: 14 },
   chemLine: { color: colors.textMuted, fontSize: 12, marginTop: 2, lineHeight: 17 },
-});
+}));

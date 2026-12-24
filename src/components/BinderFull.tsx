@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, themed } from '../lib/theme';
 import type { CardLimit } from '../lib/types';
 
 /** Shown on the Scan tab when the binder has hit the free limit. */
@@ -19,7 +19,7 @@ export function BinderFull({ limit }: { limit: CardLimit }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   box: {
     alignItems: 'center',
     gap: 8,
@@ -33,4 +33,4 @@ const s = StyleSheet.create({
   title: { color: colors.text, fontWeight: '800', fontSize: 18 },
   count: { color: colors.gold, fontWeight: '800', fontSize: 15 },
   body: { color: colors.textDim, textAlign: 'center', lineHeight: 20 },
-});
+}));

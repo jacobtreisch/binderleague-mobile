@@ -2,20 +2,14 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { AppState, View } from 'react-native';
 import { AuthProvider, useAuth } from '../lib/auth';
-import { colors } from '../lib/theme';
+import { colors, useThemeName } from '../lib/theme';
 import { startWidgetTask, stopWidgetTask } from '../lib/widgetTask';
 import { clearWidgets, refreshWidgets } from '../lib/widgets';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
-
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.gold, text: colors.text, border: colors.border },
-};
 
 /** Keeps the Home Screen widgets in step with who's signed in, and fresh whenever the app comes back. */
 function useWidgetSync() {
@@ -59,11 +53,24 @@ function Root() {
 }
 
 export default function RootLayout() {
+  // Changing the theme rebuilds the screens with the new colors; the key does that.
+  const themeName = useThemeName();
+  const theme = useMemo(
+    () => ({
+      ...DarkTheme,
+      colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.gold, text: colors.text, border: colors.border },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [themeName],
+  );
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
+  }, [themeName]);
   return (
     <ThemeProvider value={theme}>
       <AuthProvider>
         <StatusBar style="light" />
-        <Root />
+        <Root key={themeName} />
       </AuthProvider>
     </ThemeProvider>
   );

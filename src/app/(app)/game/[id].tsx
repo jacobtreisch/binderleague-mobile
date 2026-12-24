@@ -21,7 +21,7 @@ import { gameStatusLine, isOpen } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
 import { boxColumns, periodName } from '../../../lib/periods';
 import { forgetWatch } from '../../../lib/watch';
-import { CARD_RATIO, colors, radius, space, tierColor } from '../../../lib/theme';
+import { CARD_RATIO, colors, radius, space, tierColor, themed } from '../../../lib/theme';
 import type { Card, Game, PoolCard, Side, User, XpGain } from '../../../lib/types';
 
 const TEAM_SIZE = 5;
@@ -534,7 +534,7 @@ function Result({ game, onReplay }: { game: Game; onReplay?: () => void }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   headerText: { color: colors.textDim, fontWeight: '700' },
   bigTitle: { color: colors.text, fontSize: 22, fontWeight: '900', marginTop: 8 },
@@ -567,7 +567,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  poolRowOn: { borderColor: colors.gold, backgroundColor: '#221C10' },
+  poolRowOn: { borderColor: colors.gold, backgroundColor: colors.goldTint },
   poolImg: { width: 44, height: 44 / CARD_RATIO, borderRadius: 6, overflow: 'hidden', backgroundColor: colors.surfaceHigh },
   poolName: { color: colors.text, fontWeight: '800', fontSize: 15 },
   poolLabel: { color: colors.textDim, fontSize: 12, marginTop: 1 },
@@ -597,7 +597,7 @@ const s = StyleSheet.create({
   mvpText: { color: colors.bg, fontWeight: '900' },
   recap: { color: colors.text, lineHeight: 23, fontSize: 15 },
   play: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  trophy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: '#1F1A10', borderWidth: 1, borderColor: colors.goldDeep },
+  trophy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.goldTint, borderWidth: 1, borderColor: colors.goldDeep },
   trophyName: { color: colors.text, fontWeight: '900', fontSize: 15 },
   trophyLine: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   playQ: { width: 32, fontWeight: '800', fontSize: 12, marginTop: 2 },
@@ -608,4 +608,4 @@ const s = StyleSheet.create({
   boxPos: { color: colors.gold, fontWeight: '800', width: 30, fontSize: 12, marginTop: 2 },
   boxName: { color: colors.text, fontWeight: '700' },
   boxLine: { color: colors.textDim, fontSize: 13, marginTop: 2 },
-});
+}));

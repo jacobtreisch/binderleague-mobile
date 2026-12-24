@@ -11,7 +11,7 @@ import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
 import { getPhoto } from '../../../lib/photos';
 import { rememberGain } from '../../../lib/xp';
-import { CARD_RATIO, colors, radius } from '../../../lib/theme';
+import { CARD_RATIO, colors, radius, themed } from '../../../lib/theme';
 import { asPlayLeague, LEAGUE_NAMES, type Card, type ConfirmScan, type League, type Scan } from '../../../lib/types';
 
 const LEAGUES: League[] = ['NFL', 'NBA', 'NCAA_FOOTBALL', 'NCAA_BASKETBALL', 'MLB', 'NHL', 'OTHER'];
@@ -251,7 +251,7 @@ export default function ReviewScan() {
 }
 
 const THUMB_W = 116;
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
   thumbWrap: { width: THUMB_W, height: THUMB_W / CARD_RATIO, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.surface },
   thumb: { width: '100%', height: '100%' },
@@ -284,4 +284,4 @@ const s = StyleSheet.create({
   note: { color: colors.gold, marginTop: 10, lineHeight: 20 },
   row: { flexDirection: 'row', gap: 12 },
   toggles: { flexDirection: 'row', gap: 10, marginTop: 4 },
-});
+}));

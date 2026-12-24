@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mediaUrl } from '../lib/api';
-import { CARD_RATIO, colors, radius, tierColor } from '../lib/theme';
+import { CARD_RATIO, colors, radius, tierColor, themed } from '../lib/theme';
 import type { Card } from '../lib/types';
 import { FoilShimmer, TIER_COLOR, TraitBadges } from './TraitBadges';
 import { OverallBadge } from './ui';
@@ -46,7 +46,7 @@ export function CardTile({ card, width, onPress, selected }: { card: Card; width
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   card: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
   badge: { position: 'absolute', top: 6, right: 6 },
@@ -55,4 +55,4 @@ const s = StyleSheet.create({
   meta: { color: colors.textDim, fontSize: 11, marginTop: 1 },
   unsupported: { position: 'absolute', top: 6, left: 6, right: 6, backgroundColor: 'rgba(10,12,17,0.85)', borderRadius: 6, paddingVertical: 3, paddingHorizontal: 6 },
   unsupportedText: { color: colors.textDim, fontSize: 10, fontWeight: '700', textAlign: 'center' },
-});
+}));

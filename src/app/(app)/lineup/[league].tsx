@@ -8,7 +8,7 @@ import { TraitBadges } from '../../../components/TraitBadges';
 import { Button, Empty, ErrorText, OverallBadge, Screen } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useApi } from '../../../lib/hooks';
-import { colors, radius } from '../../../lib/theme';
+import { colors, radius, themed } from '../../../lib/theme';
 import { asPlayLeague, type Card, type Lineup } from '../../../lib/types';
 
 /**
@@ -175,7 +175,7 @@ function CardRow({ card, children }: { card: Card; children?: React.ReactNode })
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   section: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 24, marginBottom: 12 },
   benchHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28 },
   add: { color: colors.gold, fontWeight: '800', fontSize: 16 },
@@ -183,4 +183,4 @@ const s = StyleSheet.create({
   name: { color: colors.text, fontWeight: '800' },
   meta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-});
+}));

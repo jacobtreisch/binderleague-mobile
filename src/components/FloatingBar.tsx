@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, themed } from '../lib/theme';
 
 /** How much room to leave at the end of a scroll view so its last row clears the bar. */
 export const FLOATING_BAR_SPACE = 112;
@@ -40,7 +40,7 @@ export function FloatingBar({ children }: { children: ReactNode }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: 14, right: 14 },
   bar: {
     borderRadius: radius.xl,
@@ -55,4 +55,4 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
   },
   fallback: { backgroundColor: 'rgba(22,26,36,0.94)', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, elevation: 12 },
-});
+}));
