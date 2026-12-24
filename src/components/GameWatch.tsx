@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -20,10 +19,12 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import { mediaUrl } from '../lib/api';
 import { CARD_RATIO, colors, radius, space, tierColor } from '../lib/theme';
 import type { FeedEvent, Game, PoolCard, Side } from '../lib/types';
+import { hasClock, periodName } from '../lib/periods';
 import { saveWatch, watchProgress } from '../lib/watch';
+import { endLiveGame, showLiveGame } from '../lib/widgets';
+import { CardArt } from './CardArt';
 import { FoilShimmer, isRare, TIER_COLOR, TraitBadges } from './TraitBadges';
 
 /** Real seconds that regulation takes to watch at normal speed. Overtime adds its share on top. */
@@ -39,29 +40,12 @@ export function watched(game: Game) {
   return watchProgress(game.id)?.done ?? false;
 }
 
-function periodShape(league: string, regulation: number) {
-  const q = regulation / 4;
-  const ot = league === 'NFL' ? 600 : 300;
-  return (t: number) => {
-    const x = Math.max(0, t - 1e-6);
-    if (x < regulation) {
-      const p = Math.min(4, Math.floor(x / q) + 1);
-      return { period: p, clock: Math.max(0, q - (t - (p - 1) * q)) };
-    }
-    const k = Math.floor((x - regulation) / ot) + 1;
-    return { period: 4 + k, clock: Math.max(0, ot - (t - regulation - (k - 1) * ot)) };
-  };
-}
-
-const periodName = (league: string, p: number) =>
-  p <= 4 ? (league === 'NFL' || league === 'NBA' ? `Q${p}` : `P${p}`) : p === 5 ? 'OT' : `${p - 4}OT`;
-
 const clockText = (secs: number) => {
   const s = Math.ceil(secs);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const BIG = /TOUCHDOWN|INTERCEPT|BLOCKED|three|3-pointer|dunk|slam|FUMBLE|SACK|buzzer/i;
+const BIG = /TOUCHDOWN|INTERCEPT|BLOCKED|three|3-pointer|dunk|slam|FUMBLE|SACK|buzzer|HOME RUN|GRAND SLAM|WALK-OFF|GOAL|hat trick/i;
 const isHighlight = (e: FeedEvent) => e.kind === 'big' || e.kind === 'turnover' || (e.kind === 'score' && BIG.test(e.text));
 
 /**
@@ -74,7 +58,6 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
   const reg = r.regulationSeconds!;
   const total = r.gameSeconds || feed[feed.length - 1].elapsed;
   const gamePerReal = reg / WATCH_SECONDS;
-  const shape = useMemo(() => periodShape(game.league, reg), [game.league, reg]);
   const reduce = useReducedMotion();
   const you = game.yourSide;
   const them: Side = you === 'Home' ? 'Away' : 'Home';
@@ -108,6 +91,31 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
     };
   }, [game.id, total]);
 
+  // The Home Screen widget plays along while you watch, and goes back to your next game when you leave.
+  useEffect(() => {
+    showLiveGame(game, phase === 'final' ? total : tRef.current, speed);
+  }, [game, phase, speed, total]);
+  useEffect(() => () => endLiveGame(game.id), [game.id]);
+
+  // Playback keeps going while the app is in the background (the widget did), so catch up on return.
+  useEffect(() => {
+    let away: number | null = null;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        away ??= Date.now();
+        return;
+      }
+      if (away === null) return;
+      const gone = (Date.now() - away) / 1000;
+      away = null;
+      if (phase !== 'live') return;
+      const next = Math.min(total, tRef.current + gone * speed * gamePerReal);
+      setT(next);
+      showLiveGame(game, next, speed);
+    });
+    return () => sub.remove();
+  }, [game, phase, speed, total, gamePerReal]);
+
   const shown = useMemo(() => {
     let n = 0;
     while (n < feed.length && feed[n].elapsed <= t) n++;
@@ -122,7 +130,7 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
     const fresh = feed.slice(buzzed.current, shown);
     buzzed.current = shown;
     if (fresh.length > 4) return; // skipping, not watching
-    const e = fresh.find(isHighlight) ?? fresh.find((x) => x.kind === 'score' && game.league === 'NFL');
+    const e = fresh.find(isHighlight) ?? fresh.find((x) => x.kind === 'score' && game.league !== 'NBA');
     if (e) {
       const style = isHighlight(e) ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium;
       Haptics.impactAsync(style).catch(() => {});
@@ -151,7 +159,7 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
         theirs += dh;
       }
     }
-    const scale = game.league === 'NFL' ? 14 : 12;
+    const scale = game.league === 'NFL' ? 14 : game.league === 'MLB' ? 3 : game.league === 'NHL' ? 2 : 12;
     return Math.max(-1, Math.min(1, (mine - theirs) / scale));
   }, [shown, t, feed, reg, you, game.league]);
 
@@ -172,7 +180,10 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
   }, [shown, feed]);
   const active = spot >= 0 ? feed[spot].poolCardId : null;
 
-  const { period, clock } = t >= total ? { period: last.period, clock: 0 } : shape(t);
+  // The clock runs down from the last play shown, and never past the next one.
+  const next = shown < feed.length && feed[shown].period === last.period ? feed[shown] : null;
+  const period = last.period;
+  const clock = t >= total ? 0 : Math.max(next?.clock ?? 0, last.clock - (t - last.elapsed));
   const yourScore = you === 'Home' ? last.homeScore : last.awayScore;
   const theirScore = you === 'Home' ? last.awayScore : last.homeScore;
 
@@ -196,6 +207,8 @@ export function GameWatch({ game, onDone }: { game: Game; onDone: () => void }) 
         league={game.league}
         period={period}
         clock={clock}
+        outs={last.outs ?? null}
+        bases={last.bases ?? null}
         you={yourScore}
         them={theirScore}
         themName={game.opponentName}
@@ -242,6 +255,8 @@ function Scoreboard({
   league,
   period,
   clock,
+  outs,
+  bases,
   you,
   them,
   themName,
@@ -251,6 +266,8 @@ function Scoreboard({
   league: string;
   period: number;
   clock: number;
+  outs: number | null;
+  bases: number | null;
   you: number;
   them: number;
   themName: string;
@@ -277,7 +294,11 @@ function Scoreboard({
         </View>
         <View style={s.boardMid}>
           <Text style={[s.period, final && { color: colors.gold }]}>{final ? 'FINAL' : periodName(league, period)}</Text>
-          {!final ? <Text style={s.clock}>{clockText(clock)}</Text> : null}
+          {final ? null : league === 'MLB' ? (
+            <Diamond outs={outs ?? 0} bases={bases ?? 0} />
+          ) : hasClock(league, period) ? (
+            <Text style={s.clock}>{clockText(clock)}</Text>
+          ) : null}
         </View>
         <View style={s.boardSide}>
           <Text style={[s.boardName, { color: colors.gold }]}>You</Text>
@@ -291,6 +312,25 @@ function Scoreboard({
       <View style={s.momentumLabels}>
         <Text style={s.momentumText}>{momentum < -0.35 ? `${themName} on a run` : ' '}</Text>
         <Text style={[s.momentumText, { color: colors.gold }]}>{momentum > 0.35 ? 'You have the momentum' : ' '}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Baseball: runners on base and outs, in place of a clock. */
+function Diamond({ outs, bases }: { outs: number; bases: number }) {
+  const base = (on: boolean, style: object) => <View style={[s.base, style, on && s.baseOn]} />;
+  return (
+    <View style={{ alignItems: 'center', marginTop: 4 }}>
+      <View style={s.diamond}>
+        {base((bases & 2) !== 0, { top: 0, left: 11 })}
+        {base((bases & 4) !== 0, { top: 11, left: 0 })}
+        {base((bases & 1) !== 0, { top: 11, left: 22 })}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 4, marginTop: 4 }}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={[s.out, i < Math.min(outs, 3) && s.outOn]} />
+        ))}
       </View>
     </View>
   );
@@ -353,13 +393,7 @@ function StripCard({ card, w, active, hot, toward, reduce }: { card: PoolCard; w
   }));
   return (
     <Animated.View style={[s.stripCard, { width: w, height: w / CARD_RATIO, shadowColor: glowColor }, st]}>
-      {card.image ? (
-        <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit={card.traits?.gradeBadge ? 'contain' : 'cover'} />
-      ) : (
-        <LinearGradient colors={['#1E2433', '#0E1118']} style={[StyleSheet.absoluteFill, s.walkOn]}>
-          <Text style={s.walkOnPos}>{card.position}</Text>
-        </LinearGradient>
-      )}
+      <CardArt card={card} />
       <LinearGradient colors={['transparent', 'rgba(5,6,9,0.9)']} style={s.stripShade} />
       <Text style={[s.stripOvr, { color: tierColor(card.overall) }]}>{card.overall}</Text>
       <Text style={s.stripName} numberOfLines={1}>
@@ -407,14 +441,8 @@ function Spotlight({ event, card, yours, reduce }: { event: FeedEvent; card: Poo
     <View style={s.spot}>
       {card ? (
         <Animated.View style={[s.spotCard, { width: cw, height: cw / CARD_RATIO, borderColor: big ? colors.gold : yours ? colors.goldDeep : colors.border, shadowColor: color }, cardStyle]}>
-          {card.image ? (
-            <Image source={{ uri: mediaUrl(card.image) }} style={StyleSheet.absoluteFill} contentFit={card.traits?.gradeBadge ? 'contain' : 'cover'} />
-          ) : (
-            <LinearGradient colors={['#1E2433', '#0E1118']} style={[StyleSheet.absoluteFill, s.walkOn]}>
-              <Text style={s.walkOnPos}>{card.position}</Text>
-            </LinearGradient>
-          )}
-          <FoilShimmer tier={card.traits?.tier} />
+          <CardArt card={card} />
+          <FoilShimmer tier={card.traits?.tier} play={big} />
           <Animated.View style={[s.spotShine, shineStyle]}>
             <LinearGradient colors={['transparent', 'rgba(255,255,255,0.6)', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
           </Animated.View>
@@ -479,7 +507,8 @@ const Feed = memo(function Feed({
           <Animated.View key={i} entering={i === shown - 1 ? FadeInDown.duration(260) : undefined} style={[s.row, (e.kind === 'period' || e.kind === 'final') && s.rowBreak]}>
             <View style={[s.marker, { backgroundColor: marker }]} />
             <Text style={s.rowTime}>
-              {periodName(league, e.period)} {clockText(e.clock)}
+              {periodName(league, e.period, true)}
+              {hasClock(league, e.period) ? ` ${clockText(e.clock)}` : ''}
             </Text>
             <View style={{ flex: 1 }}>
               <Text style={[s.rowText, (e.kind === 'score' || isHighlight(e)) && { color: colors.text, fontWeight: '700' }]}>{e.text}</Text>
@@ -522,14 +551,8 @@ function Finale({ game, mvp, you, them, reduce, onDone }: { game: Game; mvp: Poo
         {mvp ? (
           <Animated.View entering={reduce ? FadeIn.delay(700) : ZoomIn.delay(700).springify().damping(12)} style={{ alignItems: 'center', marginTop: 24 }}>
             <Animated.View style={[s.mvpCard, { width: cw, height: cw / CARD_RATIO }, glowStyle]}>
-              {mvp.image ? (
-                <Image source={{ uri: mediaUrl(mvp.image) }} style={StyleSheet.absoluteFill} contentFit={mvp.traits?.gradeBadge ? 'contain' : 'cover'} />
-              ) : (
-                <LinearGradient colors={['#1E2433', '#0E1118']} style={[StyleSheet.absoluteFill, s.walkOn]}>
-                  <Text style={s.walkOnPos}>{mvp.position}</Text>
-                </LinearGradient>
-              )}
-              <FoilShimmer tier={mvp.traits?.tier ?? 'epic'} />
+              <CardArt card={mvp} />
+              <FoilShimmer tier={mvp.traits?.tier ?? 'epic'} play />
             </Animated.View>
             <View style={s.mvpTag}>
               <Ionicons name="star" size={14} color={colors.bg} />
@@ -551,6 +574,11 @@ const s = StyleSheet.create({
   boardMid: { alignItems: 'center', width: 92 },
   period: { color: colors.textDim, fontWeight: '900', letterSpacing: 1.5, fontSize: 13 },
   clock: { color: colors.text, fontWeight: '900', fontSize: 24, fontVariant: ['tabular-nums'], marginTop: 2 },
+  diamond: { width: 32, height: 22 },
+  base: { position: 'absolute', width: 10, height: 10, borderWidth: 1.5, borderColor: colors.textMuted, transform: [{ rotate: '45deg' }] },
+  baseOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  out: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: colors.textMuted },
+  outOn: { backgroundColor: colors.red, borderColor: colors.red },
   score: { color: colors.text, fontSize: 44, fontWeight: '900', fontVariant: ['tabular-nums'] },
   momentum: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, marginTop: 10, overflow: 'hidden' },
   momentumFill: { position: 'absolute', top: 0, bottom: 0 },
@@ -586,8 +614,6 @@ const s = StyleSheet.create({
   stripOvr: { position: 'absolute', top: 3, right: 4, fontWeight: '900', fontSize: 12, textShadowColor: '#000', textShadowRadius: 4 },
   stripName: { position: 'absolute', left: 3, right: 3, bottom: 3, color: colors.text, fontSize: 9.5, fontWeight: '800', textAlign: 'center' },
   flame: { position: 'absolute', top: 3, left: 3 },
-  walkOn: { alignItems: 'center', justifyContent: 'center' },
-  walkOnPos: { color: colors.textMuted, fontWeight: '900', fontSize: 13 },
   controls: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 12 },
   ctrl: {
     flexDirection: 'row',

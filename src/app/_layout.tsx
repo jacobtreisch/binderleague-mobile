@@ -2,10 +2,12 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState, View } from 'react-native';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { colors } from '../lib/theme';
+import { startWidgetTask, stopWidgetTask } from '../lib/widgetTask';
+import { clearWidgets, refreshWidgets } from '../lib/widgets';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
@@ -15,8 +17,34 @@ const theme = {
   colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.gold, text: colors.text, border: colors.border },
 };
 
+/** Keeps the Home Screen widgets in step with who's signed in, and fresh whenever the app comes back. */
+function useWidgetSync() {
+  const { ready, user } = useAuth();
+  const userId = user?.id ?? null;
+  const signedIn = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    if (userId) {
+      signedIn.current = true;
+      refreshWidgets({ force: true }).catch(() => {});
+      startWidgetTask().catch(() => {});
+    } else {
+      signedIn.current = false;
+      clearWidgets();
+      stopWidgetTask().catch(() => {});
+    }
+  }, [ready, userId]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && signedIn.current) refreshWidgets().catch(() => {});
+    });
+    return () => sub.remove();
+  }, []);
+}
+
 function Root() {
   const { ready } = useAuth();
+  useWidgetSync();
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

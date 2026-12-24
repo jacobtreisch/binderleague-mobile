@@ -65,6 +65,30 @@ const config: ExpoConfig = {
       },
     ],
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
+    // Home Screen widgets (iPhone). They share the app group group.com.binderleague with the app, which hands
+    // them their timelines (src/lib/widgets.ts). They need a dev or store build; Expo Go has no widgets.
+    [
+      'expo-widgets',
+      {
+        groupIdentifier: `group.${appId}`,
+        widgets: [
+          {
+            name: 'CardOfTheDay',
+            displayName: 'Card of the Day',
+            description: 'A card from your binder each day, with its rating and badges.',
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge'], initialLayout: 'src/widgets/CardOfTheDay.tsx' },
+          },
+          {
+            name: 'NextGame',
+            displayName: 'Your next game',
+            description: "A friend's challenge, your pick in a draft, or the score of the game you're watching.",
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: 'src/widgets/NextGame.tsx' },
+          },
+        ],
+      },
+    ],
+    // Lets iOS wake the app now and then to refresh the widgets.
+    'expo-background-task',
   ],
   experiments: {
     typedRoutes: false,

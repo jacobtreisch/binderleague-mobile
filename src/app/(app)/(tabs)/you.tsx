@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LevelBar } from '../../../components/Level';
+import { TrophyShelf } from '../../../components/Trophies';
 import { Button, ErrorText, Field, Panel, Screen, Title } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
 import { colors, radius, space } from '../../../lib/theme';
-import type { Friend, User } from '../../../lib/types';
+import type { Friend, TrophyCase, User } from '../../../lib/types';
 
 export default function You() {
   const { user, signOut, setUser } = useAuth();
@@ -16,6 +17,7 @@ export default function You() {
     if (me) setUser(me);
   }, [me, setUser]);
   const { data: friends, reload, error: loadError } = useApi<Friend[]>('/friends', 15000);
+  const { data: trophies } = useApi<TrophyCase>('/me/trophies');
   const [username, setUsername] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -113,6 +115,10 @@ export default function You() {
           <Text style={s.xpHow}>Earn XP for every new card you add, with extra for rookies, numbered cards, autos and patches. Playing a game earns XP too, and winning earns more.</Text>
         </Panel>
       ) : null}
+
+      <View style={{ marginTop: 12 }}>
+        <TrophyShelf data={trophies ?? null} />
+      </View>
 
       <Text style={s.section}>Friends</Text>
       <Field

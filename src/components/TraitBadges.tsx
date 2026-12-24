@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { ComponentProps } from 'react';
 import { colors } from '../lib/theme';
 import type { CardTraits, Tier } from '../lib/types';
@@ -109,26 +109,31 @@ export function TraitBadges({
   );
 }
 
-/** A slow sheen across a rare card. Static for common cards and when Reduce Motion is on. */
-export function FoilShimmer({ tier, active = true }: { tier: Tier | undefined; active?: boolean }) {
+/**
+ * Foil on a rare card. By default it's a still sheen, so cards in the binder, lineups and drafts stay calm.
+ * `play` sweeps the light across once, for the reveal and for big moments in a game. Common cards get nothing, and
+ * Reduce Motion keeps it still.
+ */
+export function FoilShimmer({ tier, play = false }: { tier: Tier | undefined; play?: boolean }) {
   const reduce = useReducedMotion();
-  const x = useSharedValue(-1);
+  const rare = tier === 'legendary' || tier === 'epic';
+  const moving = play && rare && !reduce;
+  const x = useSharedValue(moving ? -1 : 0.15);
   const [w, setW] = useState(0);
-  const on = active && !reduce && (tier === 'legendary' || tier === 'epic');
   useEffect(() => {
-    if (!on) return;
+    if (!moving) return;
     x.value = -1;
-    x.value = withRepeat(withTiming(1, { duration: tier === 'legendary' ? 1800 : 2800, easing: Easing.inOut(Easing.quad) }), -1, false);
-  }, [on, tier, x]);
+    x.value = withTiming(0.15, { duration: tier === 'legendary' ? 1500 : 1900, easing: Easing.out(Easing.cubic) });
+  }, [moving, tier, x]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * w * 1.1 }, { rotate: '18deg' }] }));
-  if (!on) return null;
+  if (!rare) return null;
   return (
     <View pointerEvents="none" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       <Animated.View style={[s.sheen, st]}>
         <LinearGradient
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
-          colors={['transparent', tier === 'legendary' ? 'rgba(255,214,150,0.38)' : 'rgba(200,180,255,0.28)', 'transparent']}
+          colors={['transparent', tier === 'legendary' ? 'rgba(255,214,150,0.22)' : 'rgba(200,180,255,0.16)', 'transparent']}
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>

@@ -6,12 +6,13 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { GradeFields, gradeForm, gradeInput, type GradeForm } from '../../../components/GradeFields';
 import { Button, ErrorText, Field, Panel, Screen, Toggle } from '../../../components/ui';
 import { api, mediaUrl, photoPart } from '../../../lib/api';
+import { refreshWidgets } from '../../../lib/widgets';
 import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
 import { getPhoto } from '../../../lib/photos';
 import { rememberGain } from '../../../lib/xp';
 import { CARD_RATIO, colors, radius } from '../../../lib/theme';
-import { LEAGUE_NAMES, type Card, type ConfirmScan, type League, type Scan } from '../../../lib/types';
+import { asPlayLeague, LEAGUE_NAMES, type Card, type ConfirmScan, type League, type Scan } from '../../../lib/types';
 
 const LEAGUES: League[] = ['NFL', 'NBA', 'NCAA_FOOTBALL', 'NCAA_BASKETBALL', 'MLB', 'NHL', 'OTHER'];
 
@@ -122,6 +123,7 @@ export default function ReviewScan() {
         rememberGain(card.id, card.xp);
         if (user) setUser({ ...user, level: card.xp.level });
       }
+      refreshWidgets({ force: true }).catch(() => {});
       router.replace(`/reveal/${card.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -156,7 +158,7 @@ export default function ReviewScan() {
       { text: 'Choose from photos', onPress: () => addBack('library') },
       { text: 'Cancel', style: 'cancel' },
     ]);
-  const playable = form.league === 'NFL' || form.league === 'NBA';
+  const playable = asPlayLeague(form.league) !== null;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

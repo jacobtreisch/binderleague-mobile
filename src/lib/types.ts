@@ -38,6 +38,13 @@ export type GradeInput = { company: string; grade: number | null; label: string 
 export const GRADING_COMPANIES = ['PSA', 'BGS', 'SGC', 'CGC', 'CSG', 'TAG', 'HGA', 'ISA', 'OTHER'] as const;
 
 export type League = 'NFL' | 'NBA' | 'NCAA_FOOTBALL' | 'NCAA_BASKETBALL' | 'MLB' | 'NHL' | 'OTHER' | 'UNKNOWN';
+/** The leagues with games, lineups and ratings. */
+export type PlayLeague = 'NFL' | 'NBA' | 'MLB' | 'NHL';
+export const PLAY_LEAGUES: PlayLeague[] = ['NFL', 'NBA', 'MLB', 'NHL'];
+export function asPlayLeague(v: string | null | undefined): PlayLeague | null {
+  const up = (v ?? '').toUpperCase();
+  return (PLAY_LEAGUES as string[]).includes(up) ? (up as PlayLeague) : null;
+}
 
 export type Card = {
   id: string;
@@ -163,7 +170,17 @@ export type FeedEvent = {
   homeScore: number;
   awayScore: number;
   poolCardId: string | null;
+  /** Baseball only: outs in the half-inning after the play. */
+  outs?: number | null;
+  /** Baseball only: runners on base (1 = first, 2 = second, 4 = third). */
+  bases?: number | null;
 };
+
+export type ChemistryLink = { kind: 'team' | 'year'; value: string; count: number; bonus: number; text: string };
+/** Team chemistry: +1 each for two from the same team or year, +2 for three or more; +3 a player, +10 a team at most. */
+export type Chemistry = { total: number; links: ChemistryLink[]; bonus: number[] };
+
+export type GameFeat = { side: Side; code: string; poolCardId: string | null };
 
 export type PlayLine = { period: number; side: Side; text: string; homeScore: number; awayScore: number };
 export type PlayerLine = { side: Side; poolCardId: string; playerName: string; position: string; statLine: string; impact: number };
@@ -181,6 +198,9 @@ export type GameResult = {
   feed?: FeedEvent[];
   regulationSeconds?: number;
   gameSeconds?: number;
+  homeChemistry?: Chemistry | null;
+  awayChemistry?: Chemistry | null;
+  feats?: GameFeat[];
 };
 
 export type GameStatus = 'invited' | 'nominating' | 'drafting' | 'complete' | 'declined' | 'cancelled';
@@ -198,18 +218,19 @@ export type LineupSlot = {
 };
 
 export type Lineup = {
-  league: 'NFL' | 'NBA';
+  league: PlayLeague;
   starters: LineupSlot[];
   bench: Card[];
   benchMax: number;
   minPlayers: number;
   readyPlayers: number;
   ready: boolean;
+  chemistry?: Chemistry | null;
 };
 
 export type Game = {
   id: string;
-  league: 'NFL' | 'NBA';
+  league: PlayLeague;
   type: GameType;
   mode: 'ai' | 'friend';
   status: GameStatus;
@@ -230,7 +251,27 @@ export type Game = {
   xpEarned: number;
   createdAt: string;
   updatedAt: string;
+  /** Trophies this game unlocked for you. */
+  trophiesEarned?: Trophy[] | null;
 };
+
+export type TrophyTier = 'bronze' | 'silver' | 'gold' | 'platinum';
+export type Trophy = {
+  code: string;
+  name: string;
+  challenge: string;
+  group: string;
+  league: PlayLeague | null;
+  tier: TrophyTier;
+  /** An Ionicons name. */
+  icon: string;
+  earned: boolean;
+  earnedAt: string | null;
+  /** Count challenges only: how far along, out of target. */
+  progress: number | null;
+  target: number | null;
+};
+export type TrophyCase = { earned: number; total: number; trophies: Trophy[] };
 
 export const LEAGUE_NAMES: Record<string, string> = {
   NFL: 'NFL',
@@ -242,3 +283,6 @@ export const LEAGUE_NAMES: Record<string, string> = {
   OTHER: 'Other',
   UNKNOWN: 'Unknown',
 };
+
+/** How full the binder is. limit is null when there's no cap (Premium, when it arrives). */
+export type CardLimit = { count: number; limit: number | null; left: number | null; full: boolean; premium: boolean };

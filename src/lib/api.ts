@@ -34,8 +34,10 @@ export async function loadTokens(): Promise<boolean> {
 export async function saveTokens(auth: AuthResponse) {
   accessToken = auth.accessToken;
   refreshToken = auth.refreshToken;
-  await SecureStore.setItemAsync(ACCESS_KEY, auth.accessToken);
-  await SecureStore.setItemAsync(REFRESH_KEY, auth.refreshToken);
+  // Readable after the phone's first unlock, so the widgets' background refresh can sign in while it's locked.
+  const opts = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+  await SecureStore.setItemAsync(ACCESS_KEY, auth.accessToken, opts);
+  await SecureStore.setItemAsync(REFRESH_KEY, auth.refreshToken, opts);
 }
 
 export async function clearTokens() {

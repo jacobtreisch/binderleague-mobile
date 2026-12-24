@@ -64,7 +64,7 @@ export function CardReveal({ card }: { card: Card }) {
     enter.value = withSpring(1, { damping: 14, stiffness: 120 });
     flip.value = withDelay(FLIP_AT, withTiming(1, { duration: FLIP_MS, easing: Easing.inOut(Easing.cubic) }));
     shine.value = withDelay(FLIP_AT + FLIP_MS - 100, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }));
-    glow.value = withDelay(FLIP_AT + FLIP_MS, withRepeat(withSequence(withTiming(1, { duration: 1400 }), withTiming(0.4, { duration: 1400 })), -1));
+    glow.value = withDelay(FLIP_AT + FLIP_MS, withSequence(withRepeat(withSequence(withTiming(1, { duration: 1400 }), withTiming(0.4, { duration: 1400 })), 2), withTiming(0.7, { duration: 900 })));
 
     const timers = [
       setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}), FLIP_AT + FLIP_MS / 2),
@@ -120,7 +120,7 @@ export function CardReveal({ card }: { card: Card }) {
 
         <Animated.View style={[s.face, { width: cardW, height: cardH, borderColor: color }, frontStyle]}>
           <Image source={{ uri: mediaUrl(card.images.cropped) }} style={StyleSheet.absoluteFill} contentFit={card.grade ? 'contain' : 'cover'} />
-          <FoilShimmer tier={tier} />
+          <FoilShimmer tier={tier} play />
           <Animated.View style={[s.shine, { height: cardH * 2, top: -cardH / 2 }, shineStyle]}>
             <LinearGradient
               colors={['transparent', 'rgba(255,255,255,0.55)', 'transparent']}
@@ -170,7 +170,7 @@ export function CardReveal({ card }: { card: Card }) {
           <Text style={s.unsupportedBody}>
             {card.playable
               ? "We couldn't finish this card's ratings just now. Open it again later and they'll be there."
-              : "It's safe in your binder. NFL and NBA cards can play in games for now."}
+              : "It's safe in your binder. NFL, NBA, MLB and NHL cards can play in games for now."}
           </Text>
         </Animated.View>
       )}
