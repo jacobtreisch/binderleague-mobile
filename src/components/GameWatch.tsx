@@ -19,7 +19,7 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
-import { CARD_RATIO, colors, radius, space, tierColor } from '../lib/theme';
+import { CARD_RATIO, colors, radius, space, tierColor, themed } from '../lib/theme';
 import type { FeedEvent, Game, PoolCard, Side } from '../lib/types';
 import { hasClock, periodName } from '../lib/periods';
 import { saveWatch, watchProgress } from '../lib/watch';
@@ -566,7 +566,7 @@ function Finale({ game, mvp, you, them, reduce, onDone }: { game: Game; mvp: Poo
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   board: { backgroundColor: colors.bgRaised, borderRadius: radius.lg, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border },
   boardRow: { flexDirection: 'row', alignItems: 'center' },
   boardSide: { flex: 1, alignItems: 'center' },
@@ -652,4 +652,4 @@ const s = StyleSheet.create({
   mvpTag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.gold, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, marginTop: 14 },
   mvpTagText: { color: colors.bg, fontWeight: '900' },
   finaleHint: { color: colors.textMuted, marginTop: 28, fontSize: 13 },
-});
+}));

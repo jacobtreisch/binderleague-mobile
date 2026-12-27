@@ -11,7 +11,7 @@ import { Button, ErrorText, OverallBadge, Panel, Screen, Segmented } from '../..
 import { api, mediaUrl } from '../../../lib/api';
 import { refreshWidgets } from '../../../lib/widgets';
 import { useApi } from '../../../lib/hooks';
-import { CARD_RATIO, colors, radius, tierColor, tierName } from '../../../lib/theme';
+import { CARD_RATIO, colors, radius, tierColor, tierName, themed } from '../../../lib/theme';
 import { LEAGUE_NAMES, type Card } from '../../../lib/types';
 
 type View_ = 'card' | 'photo' | 'back';
@@ -230,7 +230,7 @@ export default function CardDetail() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   image: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 2, backgroundColor: colors.surface },
   head: { flexDirection: 'row', alignItems: 'center', marginTop: 22, gap: 12 },
   name: { color: colors.text, fontSize: 26, fontWeight: '900' },
@@ -248,4 +248,4 @@ const s = StyleSheet.create({
   reviewText: { color: colors.textDim, flex: 1, fontSize: 13, lineHeight: 18 },
   panelTitle: { color: colors.text, fontWeight: '800', fontSize: 16 },
   panelBody: { color: colors.textDim, marginTop: 4, lineHeight: 20 },
-});
+}));

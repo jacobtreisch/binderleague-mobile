@@ -5,7 +5,7 @@ import { CornerEditor, toArray, toPoints } from '../../components/CornerEditor';
 import { Button, ErrorText, Screen } from '../../components/ui';
 import { api, mediaUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
-import { colors } from '../../lib/theme';
+import { colors, themed } from '../../lib/theme';
 import type { Images } from '../../lib/types';
 
 type Point = { x: number; y: number };
@@ -57,6 +57,6 @@ export default function Crop() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   help: { color: colors.textDim, textAlign: 'center', lineHeight: 20, marginBottom: 12 },
-});
+}));

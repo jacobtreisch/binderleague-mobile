@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { colors, tierColor } from '../lib/theme';
+import { colors, tierColor, themed } from '../lib/theme';
 import type { Rating } from '../lib/types';
 
 /** A number that counts up from 0 after a delay. */
@@ -56,10 +56,10 @@ export function RatingBars({ ratings, animate = false, startDelay = 0 }: { ratin
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   label: { color: colors.textDim, width: 108, fontSize: 13, fontWeight: '600' },
   track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
   value: { width: 30, textAlign: 'right', fontWeight: '800', fontSize: 15 },
-});
+}));

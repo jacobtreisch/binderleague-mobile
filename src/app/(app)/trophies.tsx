@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { TrophyTile } from '../../components/Trophies';
 import { ErrorText, Screen, Segmented } from '../../components/ui';
 import { useApi } from '../../lib/hooks';
-import { colors, space } from '../../lib/theme';
+import { colors, space, themed } from '../../lib/theme';
 import type { Trophy, TrophyCase } from '../../lib/types';
 
 type Show = 'all' | 'earned' | 'locked';
@@ -63,10 +63,10 @@ export default function TrophiesScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   count: { color: colors.gold, fontWeight: '800', marginTop: space(3), marginBottom: 12 },
   group: { color: colors.textDim, fontSize: 13, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 22, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: { width: '31%', flexGrow: 1, maxWidth: '33%' },
   empty: { color: colors.textMuted, marginTop: 24, textAlign: 'center' },
-});
+}));

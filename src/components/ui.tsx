@@ -17,7 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { colors, radius, space, tierColor } from '../lib/theme';
+import { colors, radius, space, tierColor, themed } from '../lib/theme';
 
 /**
  * Props for a scroll view inside a tab. On iOS the system tab bar is Liquid Glass (or frosted on older iOS) and the
@@ -46,7 +46,7 @@ export function Screen({
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={['#141A28', colors.bg, colors.bg]}
+        colors={[colors.hero[1], colors.bg, colors.bg]}
         locations={[0, 0.35, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -140,7 +140,7 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled, ic
       ]}
     >
       {kind === 'primary' ? (
-        <LinearGradient colors={['#F4CD7A', colors.gold, colors.goldDeep]} style={styles.buttonGradient}>
+        <LinearGradient colors={[colors.goldLight, colors.gold, colors.goldDeep]} style={styles.buttonGradient}>
           {inner}
         </LinearGradient>
       ) : (
@@ -249,7 +249,7 @@ export function Empty({ icon, title, body, action }: {
   );
 }
 
-export const styles = StyleSheet.create({
+export const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space(5), paddingBottom: space(10) },
   title: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
@@ -283,7 +283,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  toggleOn: { borderColor: colors.goldDeep, backgroundColor: '#221C10' },
+  toggleOn: { borderColor: colors.goldDeep, backgroundColor: colors.goldTint },
   toggleText: { color: colors.textDim, fontWeight: '600' },
   segmented: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, padding: 4, borderWidth: 1, borderColor: colors.border },
   segment: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: radius.sm },
@@ -299,9 +299,9 @@ export const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#221C10',
+    backgroundColor: colors.goldTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: space(4),
   },
-});
+}));

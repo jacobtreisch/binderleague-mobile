@@ -7,7 +7,7 @@ import { teamOverall } from '../../../components/LineupParts';
 import { ErrorText, Screen, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { gameStatusLine, isOpen, needsYou } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
-import { colors, radius, space } from '../../../lib/theme';
+import { colors, radius, space, themed } from '../../../lib/theme';
 import { PLAY_LEAGUES, type Game, type Lineup, type PlayLeague } from '../../../lib/types';
 
 function GameRow({ game }: { game: Game }) {
@@ -169,7 +169,7 @@ export default function Play() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   mode: { borderRadius: radius.lg, padding: space(4), borderWidth: 1, borderColor: colors.border },
   modeTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   modeIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
@@ -214,4 +214,4 @@ const s = StyleSheet.create({
   result: { fontWeight: '900', fontSize: 18 },
   score: { color: colors.textDim, fontWeight: '700', fontVariant: ['tabular-nums'] },
   emptyText: { color: colors.textDim, textAlign: 'center', marginTop: 28 },
-});
+}));

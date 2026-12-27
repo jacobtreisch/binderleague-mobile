@@ -2,7 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, themed } from '../lib/theme';
 
 /** Sign in with Apple (iOS only). Hidden where Apple sign-in isn't available. */
 export function SocialButtons({ onError, mode }: { onError: (m: string | null) => void; mode: 'sign-in' | 'register' }) {
@@ -51,8 +51,8 @@ export function SocialButtons({ onError, mode }: { onError: (m: string | null) =
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 8 },
   line: { flex: 1, height: 1, backgroundColor: colors.border },
   or: { color: colors.textMuted, fontWeight: '600' },
-});
+}));

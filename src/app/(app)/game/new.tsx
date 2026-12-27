@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Avatar } from '../../../components/Avatar';
 import { CardPicker, ChemistryRow, slotNote, SpotRow, teamOverall, type PickTarget } from '../../../components/LineupParts';
 import { Button, ErrorText, Screen, Segmented } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { refreshWidgets } from '../../../lib/widgets';
 import { chemistryFor } from '../../../lib/chemistry';
 import { useApi } from '../../../lib/hooks';
-import { colors, radius, space } from '../../../lib/theme';
+import { colors, radius, space, themed } from '../../../lib/theme';
 import { asPlayLeague, PLAY_LEAGUES, type Card, type Friend, type Game, type GameType, type Lineup, type LineupSlot, type PlayLeague } from '../../../lib/types';
 
 type Opp = 'ai' | 'friend';
@@ -209,9 +210,7 @@ export default function NewGame() {
             <View style={{ gap: 8 }}>
               {accepted.map((f) => (
                 <Pressable key={f.user.id} onPress={() => setFriendId(f.user.id)} style={[s.friend, friendId === f.user.id && s.friendOn]}>
-                  <View style={s.avatar}>
-                    <Text style={s.avatarText}>{f.user.displayName.slice(0, 1).toUpperCase()}</Text>
-                  </View>
+                  <Avatar name={f.user.displayName} url={f.user.avatarUrl} size={38} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.friendName}>{f.user.displayName}</Text>
                     <Text style={s.friendUser}>@{f.user.username}</Text>
@@ -264,17 +263,15 @@ function fits(card: Card, slot: LineupSlot) {
   return !card.position || slot.accepts.includes(card.position.toUpperCase());
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   label: { color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 22, marginBottom: 10 },
   help: { color: colors.textMuted, marginTop: 10, lineHeight: 19 },
   choice: { flex: 1, padding: space(4), borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, gap: 6 },
-  choiceOn: { borderColor: colors.gold, backgroundColor: '#221C10' },
+  choiceOn: { borderColor: colors.gold, backgroundColor: colors.goldTint },
   choiceTitle: { color: colors.textDim, fontWeight: '800', fontSize: 16 },
   choiceBody: { color: colors.textMuted, fontSize: 13 },
   friend: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   friendOn: { borderColor: colors.gold },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: colors.gold, fontWeight: '900', fontSize: 16 },
   friendName: { color: colors.text, fontWeight: '700' },
   friendUser: { color: colors.textMuted, fontSize: 13 },
   how: { marginTop: 26, padding: space(4), borderRadius: radius.md, backgroundColor: colors.bgRaised, gap: 6 },
@@ -284,4 +281,4 @@ const s = StyleSheet.create({
   teamOvr: { color: colors.gold, fontWeight: '900', fontSize: 15 },
   teamLinks: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   link: { color: colors.gold, fontWeight: '800' },
-});
+}));

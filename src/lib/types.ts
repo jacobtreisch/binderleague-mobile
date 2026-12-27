@@ -1,8 +1,19 @@
 export type Level = { xp: number; level: number; xpIntoLevel: number; xpForNextLevel: number; maxLevel: boolean };
 export type XpGain = { gained: number; reasons: string[]; leveledUp: boolean; level: Level };
 
-export type User = { id: string; email: string; username: string; displayName: string; level?: Level };
-export type PublicUser = { id: string; username: string; displayName: string; level?: number };
+export type User = {
+  id: string;
+  email: string;
+  username: string;
+  displayName: string;
+  level?: Level;
+  bio?: string | null;
+  /** The profile picture, a square. */
+  avatarUrl?: string | null;
+  /** When the picture came from one of your cards, which one. */
+  avatarCardId?: string | null;
+};
+export type PublicUser = { id: string; username: string; displayName: string; level?: number; avatarUrl?: string | null; bio?: string | null };
 
 export type AuthResponse = {
   accessToken: string;

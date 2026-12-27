@@ -11,7 +11,7 @@ import { LiveScan } from '../../../components/LiveScan';
 import { Button, ErrorText, Screen, Title } from '../../../components/ui';
 import { api, ApiError, photoPart } from '../../../lib/api';
 import { getPhoto } from '../../../lib/photos';
-import { CARD_RATIO, colors, radius } from '../../../lib/theme';
+import { CARD_RATIO, colors, radius, themed } from '../../../lib/theme';
 import type { CardLimit, Scan } from '../../../lib/types';
 
 const FRAME_W = 220;
@@ -156,7 +156,7 @@ function Tip({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: strin
 }
 
 const C = 26;
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   frame: { width: FRAME_W, height: FRAME_H, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   placeholderText: { color: colors.textMuted, fontWeight: '600' },
@@ -171,4 +171,4 @@ const s = StyleSheet.create({
   tips: { marginTop: 28, gap: 14 },
   tip: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   tipText: { color: colors.textDim, flex: 1, lineHeight: 20 },
-});
+}));

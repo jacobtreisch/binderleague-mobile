@@ -5,7 +5,7 @@ import { BrandMark } from '../../components/BrandMark';
 import { SocialButtons } from '../../components/SocialButtons';
 import { Button, ErrorText, Field, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { colors } from '../../lib/theme';
+import { colors, themed } from '../../lib/theme';
 
 export default function SignIn() {
   const { signIn } = useAuth();
@@ -55,9 +55,9 @@ export default function SignIn() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   tagline: { color: colors.textDim, fontSize: 17, textAlign: 'center', marginTop: 10 },
   switch: { color: colors.textDim, textAlign: 'center', marginTop: 24, fontSize: 15 },
   link: { color: colors.gold, fontWeight: '700' },
   forgot: { color: colors.textDim, fontWeight: '600', alignSelf: 'flex-end', marginTop: -4, marginBottom: 8 },
-});
+}));

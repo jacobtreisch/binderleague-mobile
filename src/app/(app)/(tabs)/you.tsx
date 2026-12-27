@@ -1,13 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { Avatar } from '../../../components/Avatar';
 import { LevelBar } from '../../../components/Level';
+import { ThemePicker } from '../../../components/ThemePicker';
 import { TrophyShelf } from '../../../components/Trophies';
-import { Button, ErrorText, Field, Panel, Screen, Title } from '../../../components/ui';
+import { Button, ErrorText, Field, Screen, Title } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
-import { colors, radius, space } from '../../../lib/theme';
+import { colors, radius, space, themed } from '../../../lib/theme';
 import type { Friend, TrophyCase, User } from '../../../lib/types';
 
 export default function You() {
@@ -63,15 +67,7 @@ export default function You() {
       },
     ]);
 
-  const editName = () =>
-    Alert.prompt?.('Your name', 'This is what friends see.', async (value) => {
-      if (!value?.trim()) return;
-      try {
-        setUser(await api<User>('/me', { method: 'PATCH', body: { displayName: value.trim() } }));
-      } catch (e) {
-        setError((e as Error).message);
-      }
-    }, 'plain-text', user?.displayName);
+  const editProfile = () => router.push('/profile/edit');
 
   const deleteAccount = () =>
     Alert.alert(
@@ -97,23 +93,39 @@ export default function You() {
   return (
     <Screen scroll tab>
       <Title>You</Title>
-      <Panel style={s.profile}>
-        <View style={s.avatar}>
-          <Text style={s.avatarText}>{user?.displayName.slice(0, 1).toUpperCase()}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Pressable onPress={editName} disabled={!Alert.prompt}>
-            <Text style={s.name}>{user?.displayName}</Text>
+      <LinearGradient colors={colors.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+        <View style={s.glow} pointerEvents="none" />
+        <View style={s.profile}>
+          <Pressable onPress={editProfile} accessibilityLabel="Change your profile picture">
+            <Avatar name={user?.displayName} url={user?.avatarUrl} size={76} ring />
           </Pressable>
-          <Text style={s.handle}>@{user?.username}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={s.name} numberOfLines={1}>
+              {user?.displayName}
+            </Text>
+            <Text style={s.handle}>@{user?.username}</Text>
+          </View>
         </View>
-      </Panel>
+        {user?.bio ? (
+          <Text style={s.bio}>{user.bio}</Text>
+        ) : (
+          <Pressable onPress={editProfile}>
+            <Text style={s.bioEmpty}>Add a short bio so friends know what you collect.</Text>
+          </Pressable>
+        )}
+        <Pressable onPress={editProfile} style={({ pressed }) => [s.editButton, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+          <Ionicons name="create-outline" size={16} color={colors.text} />
+          <Text style={s.editText}>Edit profile</Text>
+        </Pressable>
 
+        {user?.level ? (
+          <View style={s.levelBox}>
+            <LevelBar level={user.level} />
+          </View>
+        ) : null}
+      </LinearGradient>
       {user?.level ? (
-        <Panel style={{ marginTop: 12 }}>
-          <LevelBar level={user.level} />
-          <Text style={s.xpHow}>Earn XP for every new card you add, with extra for rookies, numbered cards, autos and patches. Playing a game earns XP too, and winning earns more.</Text>
-        </Panel>
+        <Text style={s.xpHow}>Earn XP for every new card you add, with extra for rookies, numbered cards, autos and patches. Playing a game earns XP too, and winning earns more.</Text>
       ) : null}
 
       <View style={{ marginTop: 12 }}>
@@ -178,6 +190,9 @@ export default function You() {
         </View>
       ) : null}
 
+      <Text style={s.section}>Theme</Text>
+      <ThemePicker />
+
       <Text style={s.section}>Account</Text>
       <View style={{ gap: 10 }}>
         <Button title="Sign out" kind="secondary" onPress={signOut} />
@@ -190,9 +205,7 @@ export default function You() {
 function FriendRow({ f, children }: { f: Friend; children: React.ReactNode }) {
   return (
     <View style={s.row}>
-      <View style={s.rowAvatar}>
-        <Text style={s.rowAvatarText}>{f.user.displayName.slice(0, 1).toUpperCase()}</Text>
-      </View>
+      <Avatar name={f.user.displayName} url={f.user.avatarUrl} size={38} />
       <View style={{ flex: 1 }}>
         <Text style={s.rowName}>{f.user.displayName}</Text>
         <Text style={s.rowHandle}>@{f.user.username}</Text>
@@ -202,21 +215,24 @@ function FriendRow({ f, children }: { f: Friend; children: React.ReactNode }) {
   );
 }
 
-const s = StyleSheet.create({
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#221C10', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.goldDeep },
-  avatarText: { color: colors.gold, fontSize: 24, fontWeight: '900' },
-  name: { color: colors.text, fontSize: 20, fontWeight: '800' },
-  handle: { color: colors.textDim, marginTop: 2 },
-  xpHow: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 12 },
+const s = themed(() => StyleSheet.create({
+  hero: { borderRadius: radius.lg, padding: space(4), borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  glow: { position: 'absolute', top: -80, right: -60, width: 200, height: 200, borderRadius: 100, backgroundColor: colors.xp[2], opacity: 0.12 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  name: { color: colors.text, fontSize: 24, fontWeight: '900' },
+  handle: { color: colors.textDim, marginTop: 2, fontWeight: '600' },
+  bio: { color: colors.text, marginTop: 14, lineHeight: 21, fontSize: 15 },
+  bioEmpty: { color: colors.textMuted, marginTop: 14, lineHeight: 20 },
+  editButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14, paddingVertical: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  editText: { color: colors.text, fontWeight: '800' },
+  levelBox: { marginTop: 16, padding: space(3), borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  xpHow: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 10, marginHorizontal: 4 },
   section: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 28, marginBottom: 12 },
   sub: { color: colors.textMuted, fontWeight: '700', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.8 },
   note: { color: colors.green, marginTop: 10, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  rowAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  rowAvatarText: { color: colors.gold, fontWeight: '900' },
   rowName: { color: colors.text, fontWeight: '700' },
   rowHandle: { color: colors.textMuted, fontSize: 13 },
   accept: { backgroundColor: colors.gold, paddingHorizontal: space(3), paddingVertical: 6, borderRadius: 999 },
   acceptText: { color: colors.bg, fontWeight: '800' },
-});
+}));

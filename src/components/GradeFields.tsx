@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import { GRADING_COMPANIES, type GradeInput } from '../lib/types';
 import { Field, Toggle } from './ui';
 
@@ -62,9 +62,9 @@ export function GradeFields({ value, onChange }: { value: GradeForm; onChange: (
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface },
   chipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
   chipText: { color: colors.textDim, fontWeight: '700' },
   note: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 },
-});
+}));

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
-import { colors } from '../lib/theme';
+import { colors, themed, alpha } from '../lib/theme';
 
 type Pt = { x: number; y: number };
 
@@ -133,17 +133,17 @@ export function CornerEditor({
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   handle: {
     position: 'absolute',
     width: HANDLE,
     height: HANDLE,
     borderRadius: HANDLE / 2,
-    backgroundColor: 'rgba(233,185,92,0.25)',
+    backgroundColor: alpha(colors.gold, 0.25),
     borderWidth: 2,
     borderColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
   handleDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
-});
+}));
