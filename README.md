@@ -61,6 +61,10 @@ Set the same way as Trope Shelf: `app.config.ts` reads env vars into the app's c
 | Variable | What it is |
 | --- | --- |
 | `EXPO_PUBLIC_API_URL` | The API's base URL. Defaults to `https://api.binderleague.com`. A plain `http://` address (for testing) also turns on the iOS and Android settings that allow it. |
+| `EXPO_PUBLIC_POSTHOG_KEY` | PostHog project key (starts with `phc_`; it's a public key, made to ship in apps). Turns on PostHog. Leave it out and PostHog stays off. |
+| `EXPO_PUBLIC_POSTHOG_HOST` | PostHog host. Defaults to `https://us.i.posthog.com`; use `https://eu.i.posthog.com` for an EU project. |
+
+**PostHog** (`src/lib/analytics.ts`) sends screen views (by route, like `/card/[id]`, so no ids), app opens and backgrounds, and crashes, unhandled errors and `console.error` as exceptions. Every event has `app = binderleague`, so it shares one PostHog project with the other apps. Signed-in players are identified by their user id only, never an email or a name, and signing out resets it. It uses native modules (`expo-application`, `expo-device`, `expo-localization`), so it needs a new build, not just an update.
 
 `EXPO_PUBLIC_` values are built into the app, so never put a secret in one. For EAS builds, set them as EAS environment variables.
 

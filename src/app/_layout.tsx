@@ -1,9 +1,10 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { AppState, View } from 'react-native';
+import { identifyUser, resetUser, trackScreen } from '../lib/analytics';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { colors, useThemeName } from '../lib/theme';
 import { startWidgetTask, stopWidgetTask } from '../lib/widgetTask';
@@ -36,9 +37,28 @@ function useWidgetSync() {
   }, []);
 }
 
+/** Sends screen views and who's signed in (by id only) to PostHog, when it's on. */
+function useAnalytics() {
+  const { ready, user } = useAuth();
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!ready) return;
+    if (userId) identifyUser(userId);
+    else resetUser();
+  }, [ready, userId]);
+
+  // The route's file name, like /card/[id], so screens group together and no ids end up in screen names.
+  const segments = useSegments();
+  const screen = '/' + segments.filter((part) => !part.startsWith('(')).join('/');
+  useEffect(() => {
+    if (ready) trackScreen(screen);
+  }, [ready, screen]);
+}
+
 function Root() {
   const { ready } = useAuth();
   useWidgetSync();
+  useAnalytics();
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

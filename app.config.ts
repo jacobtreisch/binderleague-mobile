@@ -5,6 +5,10 @@ import type { ExpoConfig } from 'expo/config';
 // Defaults to the live API so cloud builds agree on it without any setup.
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.binderleague.com';
 
+// PostHog (product analytics, errors and logs). Off when the key is missing.
+const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY || undefined;
+const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST || undefined;
+
 // Plain http (a bare server IP or your computer) is blocked by iOS and Android unless we opt out.
 // This is for testing only: before a store release the API needs HTTPS on a domain.
 const allowHttp = apiUrl.startsWith('http://');
@@ -95,6 +99,8 @@ const config: ExpoConfig = {
   },
   extra: {
     apiUrl,
+    posthogKey,
+    posthogHost,
   },
 };
 
