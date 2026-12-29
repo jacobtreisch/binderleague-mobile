@@ -1,4 +1,4 @@
-import { DarkTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -47,12 +47,16 @@ function useAnalytics() {
     else resetUser();
   }, [ready, userId]);
 
-  // The route's file name, like /card/[id], so screens group together and no ids end up in screen names.
+  // One $screen event per route change. The root layout re-renders on every navigation, so this runs each time
+  // the path changes, including from one card to another. The name is the route's file name, like /card/[id],
+  // so screens group together and no ids end up in screen names.
+  const pathname = usePathname();
   const segments = useSegments();
   const screen = '/' + segments.filter((part) => !part.startsWith('(')).join('/');
   useEffect(() => {
-    if (ready) trackScreen(screen);
-  }, [ready, screen]);
+    if (ready) trackScreen(screen, pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, pathname]);
 }
 
 function Root() {

@@ -35,9 +35,16 @@ export function resetUser() {
   posthog.register(APP).catch(() => {});
 }
 
-/** A screen view, named by its route, such as /card/[id]. */
-export function trackScreen(name: string) {
-  posthog?.screen(name).catch(() => {});
+let lastPath: string | null = null;
+
+/**
+ * A screen view, named by its route, such as /card/[id]. pathname is the real path, used only to skip repeats
+ * (React can run the same effect twice); it isn't sent, since it can hold ids.
+ */
+export function trackScreen(name: string, pathname: string) {
+  if (!posthog || pathname === lastPath) return;
+  lastPath = pathname;
+  posthog.screen(name).catch(() => {});
 }
 
 /** An error we caught and handled, with where it happened. */
