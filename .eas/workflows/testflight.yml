@@ -1,0 +1,23 @@
+# Builds the iPhone app and sends it to TestFlight. Run it by hand from the Workflows page on expo.dev,
+# or with: npx eas-cli@latest workflow:run testflight.yml
+# Each run uses one iOS cloud build.
+name: Build and send to TestFlight
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_ios:
+    name: Build iOS
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  submit_ios:
+    name: Send to TestFlight
+    needs: [build_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
