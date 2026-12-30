@@ -5,6 +5,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { AppState, View } from 'react-native';
 import { identifyUser, resetUser, trackScreen } from '../lib/analytics';
+import { UpdatePrompt } from '../components/UpdatePrompt';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { colors, useThemeName } from '../lib/theme';
 import { startWidgetTask, stopWidgetTask } from '../lib/widgetTask';
@@ -68,11 +69,14 @@ function Root() {
   }, [ready]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(app)" />
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(app)" />
+      </Stack>
+      <UpdatePrompt />
+    </View>
   );
 }
 
