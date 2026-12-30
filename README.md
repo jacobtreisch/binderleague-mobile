@@ -89,3 +89,23 @@ The app icon and splash are Expo's placeholders for now.
 npm run typecheck
 npx expo export --platform ios   # makes sure the bundle builds
 ```
+
+## Release: TestFlight and over-the-air updates
+
+Same setup as Trope Shelf and ClashWatch:
+
+- **`eas.json`**: `development`, `preview` and `production` build profiles. Each one reads the EAS environment of the same name (so the PostHog keys come from there) and listens on the update channel of the same name. Production build numbers go up by themselves.
+- **`.eas/workflows/testflight.yml`**: run by hand. It builds the iPhone app and sends it to TestFlight. Each run is one iOS cloud build.
+- **`.eas/workflows/update.yml`**: runs on every push to `main` and sends the JavaScript to production builds over the air, with no cloud build. The runtime version is the native code's fingerprint, so an update only reaches builds with matching native code; after a native change (a new native package, the widgets, the icon), make a new build.
+
+### First TestFlight build
+
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init` in this folder. It creates the Expo project and prints its id. Put that id in `easProjectId` in `app.config.ts` and commit it.
+2. Add the PostHog keys to the production environment (the key is public, so plain text is fine):
+   `npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_POSTHOG_KEY --value phc_... --visibility plaintext`
+   and the same for `EXPO_PUBLIC_POSTHOG_HOST`.
+3. `npx eas-cli@latest build -p ios --profile production`. Sign in with your Apple ID when asked and let EAS make the certificate and the profiles for the app and the widget extension, with the app group `group.com.binderleague`.
+4. `npx eas-cli@latest submit -p ios --latest`. Pick the App Store Connect API key option (EAS can make one) and let it create the Binder League app in App Store Connect if it isn't there yet. Then put the app's Apple ID (the number on its App Information page) in `eas.json` under `submit.production.ios.ascAppId`, so the workflow can submit without asking.
+5. In App Store Connect, open Binder League, then TestFlight, add yourself to an internal testing group, and install it from the TestFlight app once Apple has processed the build (usually 10 to 30 minutes).
+
+Workflows only run once the repo is linked: on expo.dev, open the project's settings, then GitHub, and connect `jacobtreisch/binderleague-mobile`. After that, `npx eas-cli@latest workflow:run testflight.yml` (or the Workflows page on expo.dev) does steps 3 and 4 for you, and merges to `main` reach TestFlight builds over the air.

@@ -1,0 +1,16 @@
+# Ships JavaScript changes over the air to TestFlight and App Store builds whenever main changes.
+# It uses no cloud build. Builds with different native code ignore the update (see runtimeVersion in app.config.ts).
+name: Update production
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  publish_update:
+    name: Publish update
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: ios

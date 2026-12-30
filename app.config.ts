@@ -16,6 +16,10 @@ const allowHttp = apiUrl.startsWith('http://');
 // The app's id in the App Store and Play Store. It can't change once the app is in App Store Connect.
 const appId = 'com.binderleague';
 
+// The Expo project this app belongs to. `npx eas-cli@latest init` prints it the first time; paste it here once.
+// Builds, submits and over-the-air updates all need it. Until it's set, the app still runs in development.
+const easProjectId: string | undefined = undefined;
+
 const config: ExpoConfig = {
   name: 'Binder League',
   slug: 'binderleague',
@@ -25,6 +29,10 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#0A0C11',
+  // Over-the-air updates (expo-updates). An update only reaches builds with the same native code, so a
+  // JavaScript change ships on merge to main, and a native change (a new package, the widgets) needs a new build.
+  runtimeVersion: { policy: 'fingerprint' },
+  ...(easProjectId ? { updates: { url: `https://u.expo.dev/${easProjectId}` } } : {}),
   ios: {
     bundleIdentifier: appId,
     supportsTablet: false,
@@ -101,6 +109,7 @@ const config: ExpoConfig = {
     apiUrl,
     posthogKey,
     posthogHost,
+    ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
   },
 };
 
