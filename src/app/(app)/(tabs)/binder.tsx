@@ -6,6 +6,7 @@ import { LeagueIcon } from '../../../components/LeagueIcon';
 import { teamOverall } from '../../../components/LineupParts';
 import { Button, Empty, ErrorText, Screen, Segmented, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { useApi } from '../../../lib/hooks';
+import { useMySports } from '../../../lib/sports';
 import { colors, radius, space, tierColor, themed } from '../../../lib/theme';
 import { PLAY_LEAGUES, type Card, type CardLimit, type Lineup, type PlayLeague } from '../../../lib/types';
 
@@ -19,6 +20,7 @@ const SORTS: { value: Sort; label: string }[] = [
 ];
 
 export default function Binder() {
+  const mySports = useMySports();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('recent');
   const path = `/cards?sort=${sort}${filter === 'all' ? '' : `&league=${filter}`}`;
@@ -46,7 +48,7 @@ export default function Binder() {
       ) : null}
       <Text style={s.lineupsLabel}>Default lineups</Text>
       <View style={s.lineups}>
-        {PLAY_LEAGUES.map((l) => (
+        {mySports.map((l) => (
           <LineupCard key={l} league={l} />
         ))}
       </View>

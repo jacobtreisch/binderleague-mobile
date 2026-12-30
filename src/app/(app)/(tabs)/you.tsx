@@ -4,6 +4,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Avatar } from '../../../components/Avatar';
+import { LeagueIcon } from '../../../components/LeagueIcon';
 import { LevelBar } from '../../../components/Level';
 import { ThemePicker } from '../../../components/ThemePicker';
 import { TrophyShelf } from '../../../components/Trophies';
@@ -11,11 +12,13 @@ import { Button, ErrorText, Field, Screen, Title } from '../../../components/ui'
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { useApi } from '../../../lib/hooks';
+import { useMySports } from '../../../lib/sports';
 import { colors, radius, space, themed } from '../../../lib/theme';
 import type { Friend, TrophyCase, User } from '../../../lib/types';
 
 export default function You() {
   const { user, signOut, setUser } = useAuth();
+  const mySports = useMySports();
   const { data: me } = useApi<User>('/me');
   useEffect(() => {
     if (me) setUser(me);
@@ -125,7 +128,7 @@ export default function You() {
         ) : null}
       </LinearGradient>
       {user?.level ? (
-        <Text style={s.xpHow}>Earn XP for every new card you add, with extra for rookies, numbered cards, autos and patches. Playing a game earns XP too, and winning earns more.</Text>
+        <Text style={s.xpHow}>Earn XP for every new card you add, with extra for rookies, numbered cards, autos and patches. Playing a game earns XP too, and winning earns more. So does each Daily Draft you finish.</Text>
       ) : null}
 
       <View style={{ marginTop: 12 }}>
@@ -189,6 +192,20 @@ export default function You() {
           ))}
         </View>
       ) : null}
+
+      <Text style={s.section}>My sports</Text>
+      <Pressable onPress={() => router.push('/sports')} style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {mySports.map((l) => (
+            <LeagueIcon key={l} league={l} size={18} color={colors.gold} />
+          ))}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.rowName}>{mySports.length === 4 ? 'All four sports' : mySports.join(', ')}</Text>
+          <Text style={s.rowHandle}>Only you see this. Your binder keeps every card.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
 
       <Text style={s.section}>Theme</Text>
       <ThemePicker />

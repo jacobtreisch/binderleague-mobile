@@ -12,6 +12,8 @@ export type User = {
   avatarUrl?: string | null;
   /** When the picture came from one of your cards, which one. */
   avatarCardId?: string | null;
+  /** My sports: the sports they have cards for. All four until they choose. Private to them. */
+  sports?: string[];
 };
 export type PublicUser = { id: string; username: string; displayName: string; level?: number; avatarUrl?: string | null; bio?: string | null };
 
@@ -20,6 +22,8 @@ export type AuthResponse = {
   accessTokenExpiresAt: string;
   refreshToken: string;
   user: User;
+  /** True when this sign-in made the account. */
+  newAccount?: boolean;
 };
 
 export type Rating = { key: string; label: string; value: number };
@@ -297,3 +301,65 @@ export const LEAGUE_NAMES: Record<string, string> = {
 
 /** How full the binder is. limit is null when there's no cap (Premium, when it arrives). */
 export type CardLimit = { count: number; limit: number | null; left: number | null; full: boolean; premium: boolean };
+
+/** A card in the Daily Draft. Overall and ratings stay null until the season is played. */
+export type DailyCard = {
+  id: string;
+  slot: string | null;
+  playerName: string;
+  label: string;
+  position: string;
+  positionName: string | null;
+  team: string | null;
+  year: string | null;
+  image: string | null;
+  traits: CardTraits | null;
+  overall: number | null;
+  ratings: Rating[] | null;
+};
+export type DailyRound = { round: number; slot: string; label: string; options: DailyCard[]; pickedId: string | null };
+export type DailyGameLine = { opponent: number; score: number; opponentScore: number; result: 'win' | 'loss' | 'tie' };
+export type DailyResult = {
+  wins: number;
+  losses: number;
+  ties: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  team: DailyCard[];
+  chemistry: Chemistry | null;
+  mvp: DailyCard | null;
+  rank: number | null;
+  players: number;
+  xpEarned: number;
+  games: DailyGameLine[];
+};
+export type DailyStatus = 'new' | 'drafting' | 'complete';
+export type DailyDraft = {
+  day: string;
+  league: PlayLeague;
+  available: boolean;
+  unavailable: string | null;
+  roundCount: number;
+  seasonGames: number;
+  status: DailyStatus;
+  currentRound: number;
+  rounds: DailyRound[];
+  result: DailyResult | null;
+  resetsAt: string;
+};
+export type DailySport = {
+  league: PlayLeague;
+  available: boolean;
+  status: DailyStatus;
+  picks: number;
+  roundCount: number;
+  seasonGames: number;
+  wins: number | null;
+  losses: number | null;
+  ties: number | null;
+  rank: number | null;
+  players: number;
+};
+export type DailyOverview = { day: string; resetsAt: string; sports: DailySport[] };
+export type LeaderRow = { rank: number; user: PublicUser; wins: number; losses: number; ties: number; isMe: boolean };
+export type Leaderboard = { day: string; league: PlayLeague; seasonGames: number; players: number; rows: LeaderRow[]; me: LeaderRow | null };
