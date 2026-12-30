@@ -12,6 +12,9 @@ type AuthState = {
   signInWithApple: () => Promise<void>;
   signOut: () => Promise<void>;
   setUser: (u: User) => void;
+  /** True right after a sign-up, until they've answered (or skipped) which sports they have cards for. */
+  newAccount: boolean;
+  finishWelcome: () => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -19,6 +22,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [newAccount, setNewAccount] = useState(false);
 
   useEffect(() => {
     setSignedOutHandler(() => setUser(null));
@@ -35,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const finish = useCallback(async (auth: AuthResponse) => {
     await saveTokens(auth);
+    setNewAccount(Boolean(auth.newAccount));
     setUser(auth.user);
   }, []);
 
@@ -43,6 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       user,
       setUser,
+      newAccount,
+      finishWelcome: () => setNewAccount(false),
       signIn: async (email, password) =>
         finish(await api<AuthResponse>('/auth/login', { body: { email, password }, auth: false })),
       register: async (email, password, displayName, username) =>
@@ -79,10 +86,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const token = getRefreshToken();
         if (token) await api('/auth/logout', { body: { refreshToken: token }, auth: false }).catch(() => {});
         await clearTokens();
+        setNewAccount(false);
         setUser(null);
       },
     }),
-    [ready, user, finish],
+    [ready, user, newAccount, finish],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

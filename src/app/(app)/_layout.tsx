@@ -24,6 +24,9 @@ export default function AppLayout() {
       <Stack.Screen name="game/[id]" options={{ headerShown: true, title: 'Game', headerBackTitle: 'Play' }} />
       <Stack.Screen name="lineup/[league]" options={{ headerShown: true, title: 'Lineup', headerBackTitle: 'Back' }} />
       <Stack.Screen name="profile/edit" options={{ headerShown: true, title: 'Edit profile', headerBackTitle: 'Back' }} />
+      <Stack.Screen name="sports" options={{ headerShown: true, title: 'My sports', headerBackTitle: 'Back' }} />
+      <Stack.Screen name="daily/[league]" options={{ headerShown: true, title: 'Daily Draft', headerBackTitle: 'Play' }} />
+      <Stack.Screen name="daily/leaderboard" options={{ headerShown: true, title: 'Leaderboard', headerBackTitle: 'Back' }} />
       <Stack.Screen name="trophies" options={{ headerShown: true, title: 'Trophy case', headerBackTitle: 'Back' }} />
     </Stack>
   );

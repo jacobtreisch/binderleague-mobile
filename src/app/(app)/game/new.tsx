@@ -9,6 +9,7 @@ import { api } from '../../../lib/api';
 import { refreshWidgets } from '../../../lib/widgets';
 import { chemistryFor } from '../../../lib/chemistry';
 import { useApi } from '../../../lib/hooks';
+import { useMySports } from '../../../lib/sports';
 import { colors, radius, space, themed } from '../../../lib/theme';
 import { asPlayLeague, PLAY_LEAGUES, type Card, type Friend, type Game, type GameType, type Lineup, type LineupSlot, type PlayLeague } from '../../../lib/types';
 
@@ -18,7 +19,10 @@ type Difficulty = 'easy' | 'normal' | 'hard';
 export default function NewGame() {
   const params = useLocalSearchParams<{ type?: string; league?: string }>();
   const [type, setType] = useState<GameType>(params.type === 'draft' ? 'draft' : 'lineup');
-  const [league, setLeagueRaw] = useState<PlayLeague>(asPlayLeague(params.league) ?? 'NFL');
+  const mySports = useMySports();
+  const [league, setLeagueRaw] = useState<PlayLeague>(asPlayLeague(params.league) ?? mySports[0]);
+  // My sports, plus the one this screen was opened for if it's not among them.
+  const leagues = PLAY_LEAGUES.filter((l) => mySports.includes(l) || l === league);
   /** Cards swapped in for this game only, by spot. A null means leave the spot open. */
   const [swaps, setSwaps] = useState<Record<string, Card | null>>({});
   const [picking, setPicking] = useState<PickTarget | null>(null);
@@ -117,12 +121,12 @@ export default function NewGame() {
         <Choice icon="shuffle-outline" title="Draft Duel" body="Draft from both binders" on={type === 'draft'} onPress={() => setType('draft')} />
       </View>
 
-      <Text style={s.label}>League</Text>
-      <Segmented
-        value={league}
-        onChange={setLeague}
-        options={PLAY_LEAGUES.map((l) => ({ value: l, label: l }))}
-      />
+      {leagues.length > 1 ? (
+        <>
+          <Text style={s.label}>League</Text>
+          <Segmented value={league} onChange={setLeague} options={leagues.map((l) => ({ value: l, label: l }))} />
+        </>
+      ) : null}
 
       {type === 'lineup' && lineup ? (
         <>

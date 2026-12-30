@@ -7,8 +7,10 @@ import { teamOverall } from '../../../components/LineupParts';
 import { ErrorText, Screen, TAB_BAR_SPACE, tabScroll, Title } from '../../../components/ui';
 import { gameStatusLine, isOpen, needsYou } from '../../../lib/games';
 import { useApi } from '../../../lib/hooks';
+import { useMySports } from '../../../lib/sports';
 import { colors, radius, space, themed } from '../../../lib/theme';
-import { PLAY_LEAGUES, type Game, type Lineup, type PlayLeague } from '../../../lib/types';
+import { dailyLine, resetLine } from '../../../lib/daily';
+import type { DailyOverview, Game, Lineup, PlayLeague } from '../../../lib/types';
 
 function GameRow({ game }: { game: Game }) {
   const you = needsYou(game);
@@ -82,6 +84,51 @@ function ModeTile({
   );
 }
 
+/** Today's Daily Draft for each of My sports, with where you stand in each. */
+function DailyTile() {
+  const { data } = useApi<DailyOverview>('/daily');
+  const sports = data?.sports ?? [];
+  return (
+    <LinearGradient colors={['#231634', colors.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.mode}>
+      <View style={s.modeTop}>
+        <View style={s.modeIcon}>
+          <Ionicons name="calendar" size={22} color={colors.bg} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.modeTitle}>Daily Draft</Text>
+          <Text style={s.modeBody}>Draft blind from every card on Binder League, then see how your team does over a season.</Text>
+        </View>
+      </View>
+      <View style={{ gap: 8, marginTop: 14 }}>
+        {sports.map((d) => {
+          const done = d.status === 'complete';
+          return (
+            <Pressable
+              key={d.league}
+              onPress={() => router.push(`/daily/${d.league}`)}
+              style={({ pressed }) => [s.dailyRow, pressed && { opacity: 0.8 }]}
+            >
+              <LeagueIcon league={d.league} size={16} color={d.available ? colors.gold : colors.textMuted} />
+              <Text style={s.chipTitle}>{d.league}</Text>
+              <Text style={[s.chipLine, { flex: 1 }, done && { color: colors.text, fontWeight: '800' }]} numberOfLines={1}>
+                {dailyLine(d)}
+              </Text>
+              {d.available && !done ? (
+                <View style={s.dailyGo}>
+                  <Text style={s.modePlayText}>{d.status === 'drafting' ? 'Resume' : 'Draft'}</Text>
+                </View>
+              ) : (
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+      {data ? <Text style={s.reset}>{resetLine(data.resetsAt)}</Text> : null}
+    </LinearGradient>
+  );
+}
+
 /** Your default lineup for one sport, small, inside the Lineup game tile. */
 function TeamChip({ league }: { league: PlayLeague }) {
   const { data } = useApi<Lineup>(`/lineups/${league}`);
@@ -100,6 +147,7 @@ function TeamChip({ league }: { league: PlayLeague }) {
 }
 
 export default function Play() {
+  const mySports = useMySports();
   const { data, error, reload } = useApi<Game[]>('/games', 8000);
   const games = data ?? [];
   const open = games.filter(isOpen);
@@ -118,6 +166,7 @@ export default function Play() {
         <Title sub={wins || losses ? `Your record: ${wins}-${losses}` : 'Pick how you want to play. We play the game out from your cards.'}>Play</Title>
 
         <View style={{ gap: 12 }}>
+          <DailyTile />
           <ModeTile
             icon="people"
             title="Lineup game"
@@ -126,7 +175,7 @@ export default function Play() {
             onPress={() => router.push('/game/new?type=lineup')}
           >
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
-              {PLAY_LEAGUES.map((l) => (
+              {mySports.map((l) => (
                 <TeamChip key={l} league={l} />
               ))}
             </View>
@@ -190,6 +239,19 @@ const s = themed(() => StyleSheet.create({
     borderColor: colors.border,
   },
   chipTitle: { color: colors.text, fontWeight: '900' },
+  dailyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(10,12,17,0.55)',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dailyGo: { backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  reset: { color: colors.textMuted, fontSize: 12, marginTop: 10, textAlign: 'right' },
   chipLine: { color: colors.textDim, fontSize: 12, marginTop: 1 },
   section: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 26, marginBottom: 12 },
   row: {
